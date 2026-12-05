@@ -18,7 +18,7 @@ namespace TowerOfBabel.Cheats
         UnlockAllUpgrades, ResetModifiers, AddSand, AddGlass,
         AddRiverEssence, AddRiverBlock, AddWaterEssence, AddWaterBlock, AddSkyEssence, AddSkyBlock,
         AddGrass, AddLivingGrass, BuildFloorStructure, BuildFloorDetail,
-        AddIronStone, AddIronIngot
+        AddIronStone, AddIronIngot, BuildFloorInterior
     }
 
     [Serializable]

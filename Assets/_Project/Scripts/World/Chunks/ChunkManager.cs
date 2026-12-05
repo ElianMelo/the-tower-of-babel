@@ -89,9 +89,10 @@ namespace TowerOfBabel.World.Chunks
         private readonly Dictionary<ChunkKey, HashSet<PlayerInstance>> playersByChunk = new();
         private readonly Dictionary<uint, PlayerInstance> trackedPlayers = new();
         private readonly Dictionary<int, int> unfinishedAssetsByFloor = new();
-        // Structure assets only; the floor's detail is released once this reaches zero.
-        private readonly Dictionary<int, int> unfinishedStructureByFloor = new();
-        private readonly HashSet<int> floorsWithDetail = new();
+        // Unfinished assets per floor, split by construction phase. A phase is released once every earlier one is zero.
+        private readonly Dictionary<int, int[]> unfinishedByPhase = new();
+        // Floors that hold at least one asset of each gated phase (detail, interior); others have nothing to release.
+        private readonly HashSet<int>[] floorsWithPhase = { new(), new(), new() };
         private int? activeConstructionFloor;
 
         private ChunkKey currentChunk;
@@ -138,6 +139,8 @@ namespace TowerOfBabel.World.Chunks
         public event Action ConstructionFloorChanged;
         /// <summary>Raised with the floor index when its detail phase is released or withdrawn again.</summary>
         public event Action<int> DetailReleaseChanged;
+        /// <summary>Raised with the floor index when its interior phase is released or withdrawn again.</summary>
+        public event Action<int> InteriorReleaseChanged;
 
         // Pooled buildings listen here instead of ConstructionFloorChanged +=: a multicast
         // delegate copies its whole invocation list on every subscribe/unsubscribe, which made a
@@ -267,8 +270,8 @@ namespace TowerOfBabel.World.Chunks
             assetPrefabs.SetPrefab(TowerAssetType.Pillar, generator.GetModelPrefab(TowerAssetType.Pillar));
             assetPrefabs.SetPrefab(TowerAssetType.Arch, generator.GetModelPrefab(TowerAssetType.Arch));
             assetPrefabs.SetPrefab(TowerAssetType.GlassWaterFloor, generator.GetModelPrefab(TowerAssetType.GlassWaterFloor));
-            foreach (TowerAssetType detail in TowerAssetTypeExtensions.DetailTypes)
-                assetPrefabs.SetPrefab(detail, generator.GetModelPrefab(detail));
+            foreach (TowerAssetType gated in TowerAssetTypeExtensions.GatedTypes)
+                assetPrefabs.SetPrefab(gated, generator.GetModelPrefab(gated));
             radialFloors = TowerFloorLayout.SupportsRadialFloor(generator.GetModelPrefab(TowerAssetType.Floor));
             floorCenter = generator.center;
             floorRadialDepth = generator.tileDecreaseRate;
@@ -328,16 +331,12 @@ namespace TowerOfBabel.World.Chunks
 
             bool wasComplete = previous.Stage >= ChunkAssetData.CompletedStage;
             bool isComplete = appliedStage >= ChunkAssetData.CompletedStage;
-            bool releaseChanged = false;
+            int releasedBefore = 0;
             if (wasComplete != isComplete)
             {
+                releasedBefore = ReleasedPhaseLevel(key.FloorIndex);
                 unfinishedAssetsByFloor[key.FloorIndex] += isComplete ? -1 : 1;
-                if (!previous.AssetType.IsDetail())
-                {
-                    bool wasReleased = IsStructureComplete(key.FloorIndex);
-                    unfinishedStructureByFloor[key.FloorIndex] += isComplete ? -1 : 1;
-                    releaseChanged = wasReleased != IsStructureComplete(key.FloorIndex);
-                }
+                UnfinishedPhases(key.FloorIndex)[(int)previous.AssetType.Phase()] += isComplete ? -1 : 1;
                 RefreshConstructionFloor();
             }
 
@@ -352,7 +351,7 @@ namespace TowerOfBabel.World.Chunks
                 SetFarChunkVisible(chunk, true);
             }
             FeedOccluders(chunk);
-            if (releaseChanged) ApplyDetailRelease(key.FloorIndex);
+            if (wasComplete != isComplete) ApplyPhaseReleases(key.FloorIndex, releasedBefore);
             AssetStageChanged?.Invoke(key, localIndex, appliedStage);
             return true;
         }
@@ -386,18 +385,42 @@ namespace TowerOfBabel.World.Chunks
             IsAssetReleased(key.FloorIndex, asset.AssetType);
 
         /// <summary>True once every structure asset on the floor reaches the final stage.</summary>
-        public bool IsStructureComplete(int floorIndex)
+        public bool IsStructureComplete(int floorIndex) => IsPhaseComplete(floorIndex, TowerConstructionPhase.Structure);
+
+        /// <summary>True once every asset of <paramref name="phase"/> on the floor reaches the final stage.</summary>
+        public bool IsPhaseComplete(int floorIndex, TowerConstructionPhase phase)
         {
             if (chunkLookup.Count == 0) RebuildChunkLookup();
-            return !unfinishedStructureByFloor.TryGetValue(floorIndex, out int unfinished) || unfinished == 0;
+            return !unfinishedByPhase.TryGetValue(floorIndex, out int[] unfinished) || unfinished[(int)phase] == 0;
         }
 
-        /// <summary>Structure is always released; detail only after the floor's structure is complete.</summary>
-        public bool IsAssetReleased(int floorIndex, TowerAssetType assetType) =>
-            !assetType.IsDetail() || IsStructureComplete(floorIndex);
+        /// <summary>A phase is released once every earlier phase on the floor is complete; structure always is.</summary>
+        public bool IsPhaseReleased(int floorIndex, TowerConstructionPhase phase) => ReleasedPhaseLevel(floorIndex) >= (int)phase;
 
+        /// <summary>Structure is always released; detail after the structure; interior after the structure and detail.</summary>
+        public bool IsAssetReleased(int floorIndex, TowerAssetType assetType) =>
+            IsPhaseReleased(floorIndex, assetType.Phase());
+
+        /// <summary>The earliest phase with unfinished work; the last phase once the floor is complete.</summary>
         public TowerConstructionPhase GetFloorPhase(int floorIndex) =>
-            IsStructureComplete(floorIndex) ? TowerConstructionPhase.Detail : TowerConstructionPhase.Structure;
+            (TowerConstructionPhase)ReleasedPhaseLevel(floorIndex);
+
+        // The highest released phase: the first phase that still has unfinished assets, or the last one.
+        private int ReleasedPhaseLevel(int floorIndex)
+        {
+            if (chunkLookup.Count == 0) RebuildChunkLookup();
+            if (!unfinishedByPhase.TryGetValue(floorIndex, out int[] unfinished)) return TowerAssetTypeExtensions.PhaseCount - 1;
+            for (int phase = 0; phase < unfinished.Length - 1; phase++)
+                if (unfinished[phase] > 0) return phase;
+            return unfinished.Length - 1;
+        }
+
+        private int[] UnfinishedPhases(int floorIndex)
+        {
+            if (!unfinishedByPhase.TryGetValue(floorIndex, out int[] unfinished))
+                unfinishedByPhase.Add(floorIndex, unfinished = new int[TowerAssetTypeExtensions.PhaseCount]);
+            return unfinished;
+        }
 
         public bool IsFloorVisible(int floorIndex)
         {
@@ -413,12 +436,12 @@ namespace TowerOfBabel.World.Chunks
 
         public int SetConstructionStage(int? floorIndex, byte stage) => SetConstructionStage(floorIndex, stage, null);
 
-        /// <summary>Sets every asset of one floor (or the whole tower) to a stage; a phase limits it to structure or detail.</summary>
+        /// <summary>Sets every asset of one floor (or the whole tower) to a stage; a phase limits it to that phase's assets.</summary>
         public int SetConstructionStage(int? floorIndex, byte stage, TowerConstructionPhase? phase)
         {
             if (chunkLookup.Count == 0) RebuildChunkLookup();
-            var releasedBefore = new Dictionary<int, bool>();
-            foreach (var pair in unfinishedStructureByFloor) releasedBefore[pair.Key] = pair.Value == 0;
+            var releasedBefore = new Dictionary<int, int>();
+            foreach (int floor in unfinishedByPhase.Keys) releasedBefore[floor] = ReleasedPhaseLevel(floor);
             var changedChunks = new List<ChunkSceneCache>();
             var changes = new List<(ChunkKey key, int index, byte stage)>();
             foreach (var chunk in cachedChunks)
@@ -442,8 +465,7 @@ namespace TowerOfBabel.World.Chunks
                 else { SetFarChunkVisible(chunk, false); SetFarChunkVisible(chunk, true); }
                 FeedOccluders(chunk);
             }
-            foreach (var pair in releasedBefore)
-                if (pair.Value != IsStructureComplete(pair.Key)) ApplyDetailRelease(pair.Key);
+            foreach (var pair in releasedBefore) ApplyPhaseReleases(pair.Key, pair.Value);
             foreach (var change in changes) AssetStageChanged?.Invoke(change.key, change.index, change.stage);
             return changes.Count;
         }
@@ -703,24 +725,24 @@ namespace TowerOfBabel.World.Chunks
         {
             chunkLookup.Clear();
             unfinishedAssetsByFloor.Clear();
-            unfinishedStructureByFloor.Clear();
-            floorsWithDetail.Clear();
+            unfinishedByPhase.Clear();
+            foreach (var floors in floorsWithPhase) floors.Clear();
             for (int i = 0; i < cachedChunks.Count; i++)
             {
                 ChunkSceneCache chunk = cachedChunks[i];
                 if (chunk == null) continue;
                 chunkLookup[chunk.Key] = chunk;
                 unfinishedAssetsByFloor.TryGetValue(chunk.Key.FloorIndex, out int unfinished);
-                unfinishedStructureByFloor.TryGetValue(chunk.Key.FloorIndex, out int structure);
+                int[] phases = UnfinishedPhases(chunk.Key.FloorIndex);
                 foreach (ChunkAssetData asset in chunk.Assets)
                 {
-                    if (asset.AssetType.IsDetail()) floorsWithDetail.Add(chunk.Key.FloorIndex);
+                    int phase = (int)asset.AssetType.Phase();
+                    floorsWithPhase[phase].Add(chunk.Key.FloorIndex);
                     if (asset.Stage >= ChunkAssetData.CompletedStage) continue;
                     unfinished++;
-                    if (!asset.AssetType.IsDetail()) structure++;
+                    phases[phase]++;
                 }
                 unfinishedAssetsByFloor[chunk.Key.FloorIndex] = unfinished;
-                unfinishedStructureByFloor[chunk.Key.FloorIndex] = structure;
             }
             RefreshConstructionFloor();
         }
@@ -740,11 +762,20 @@ namespace TowerOfBabel.World.Chunks
                 if (i < floorListeners.Count && floorListeners[i] != null) floorListeners[i].NotifyConstructionFloorChanged();
         }
 
-        // Show or withdraw one floor's detail in the near pool and distant batches, then refresh prompts.
-        private void ApplyDetailRelease(int floorIndex)
+        // Release or withdraw every gated phase whose state changed since the floor's earlier released level.
+        private void ApplyPhaseReleases(int floorIndex, int releasedBefore)
         {
-            // Floors without detail have nothing to release; avoid a redundant presentation refresh.
-            if (!floorsWithDetail.Contains(floorIndex)) return;
+            int releasedNow = ReleasedPhaseLevel(floorIndex);
+            if (releasedNow == releasedBefore) return;
+            int low = Mathf.Min(releasedBefore, releasedNow) + 1, high = Mathf.Max(releasedBefore, releasedNow);
+            for (int phase = low; phase <= high; phase++) ApplyPhaseRelease(floorIndex, (TowerConstructionPhase)phase);
+        }
+
+        // Show or withdraw one floor's phase in the near pool and distant batches, then refresh prompts.
+        private void ApplyPhaseRelease(int floorIndex, TowerConstructionPhase phase)
+        {
+            // Floors without this phase have nothing to release; avoid a redundant presentation refresh.
+            if (!floorsWithPhase[(int)phase].Contains(floorIndex)) return;
             foreach (ChunkSceneCache chunk in cachedChunks)
             {
                 if (chunk == null || chunk.Key.FloorIndex != floorIndex) continue;
@@ -752,7 +783,7 @@ namespace TowerOfBabel.World.Chunks
                 {
                     ResolveNearAssetPool();
                     for (int i = 0; i < chunk.Assets.Count; i++)
-                        if (chunk.Assets[i].AssetType.IsDetail()) nearAssetPool?.ApplyAssetStage(chunk, i, false);
+                        if (chunk.Assets[i].AssetType.Phase() == phase) nearAssetPool?.ApplyAssetStage(chunk, i, false);
                 }
                 else if (visibilityInitialized)
                 {
@@ -762,7 +793,8 @@ namespace TowerOfBabel.World.Chunks
             }
             for (int i = floorListeners.Count - 1; i >= 0; i--)
                 if (i < floorListeners.Count && floorListeners[i] != null) floorListeners[i].NotifyConstructionFloorChanged();
-            DetailReleaseChanged?.Invoke(floorIndex);
+            if (phase == TowerConstructionPhase.Detail) DetailReleaseChanged?.Invoke(floorIndex);
+            else InteriorReleaseChanged?.Invoke(floorIndex);
         }
 
         private void ResolveFarChunkRenderer()
@@ -836,17 +868,18 @@ namespace TowerOfBabel.World.Chunks
 
             if (visible && IsFloorVisible(chunk.Key.FloorIndex))
             {
-                // Withheld detail never draws at distance, even if a rollback left it partly built.
-                bool released = IsStructureComplete(chunk.Key.FloorIndex);
+                // Withheld detail and interior never draw at distance, even if a rollback left them partly built.
+                int released = ReleasedPhaseLevel(chunk.Key.FloorIndex);
                 IReadOnlyList<ChunkAssetData> assets = chunk.Assets;
-                if (!released && HasBuiltDetail(assets))
+                if (HasBuiltWithheld(assets, released))
                 {
-                    var structure = new List<ChunkAssetData>(assets.Count);
+                    var releasedAssets = new List<ChunkAssetData>(assets.Count);
                     foreach (ChunkAssetData asset in assets)
-                        if (!asset.AssetType.IsDetail()) structure.Add(asset);
-                    assets = structure;
+                        if ((int)asset.AssetType.Phase() <= released) releasedAssets.Add(asset);
+                    assets = releasedAssets;
                 }
-                FarChunkSnapshot snapshot = new(chunk.Key, assets, unchecked(chunk.Version * 2 + (released ? 1 : 0)));
+                FarChunkSnapshot snapshot = new(chunk.Key, assets,
+                    unchecked(chunk.Version * TowerAssetTypeExtensions.PhaseCount + released));
                 farChunkRenderer.LoadChunk(in snapshot);
             }
             else
@@ -855,10 +888,10 @@ namespace TowerOfBabel.World.Chunks
             }
         }
 
-        private static bool HasBuiltDetail(IReadOnlyList<ChunkAssetData> assets)
+        private static bool HasBuiltWithheld(IReadOnlyList<ChunkAssetData> assets, int releasedPhase)
         {
             for (int i = 0; i < assets.Count; i++)
-                if (assets[i].AssetType.IsDetail() && assets[i].Stage > 0) return true;
+                if ((int)assets[i].AssetType.Phase() > releasedPhase && assets[i].Stage > 0) return true;
             return false;
         }
 

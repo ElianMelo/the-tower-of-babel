@@ -523,6 +523,7 @@ namespace TowerOfBabel.Cheats
                 Action(section, "Instantly build entire floor", "Complete every stage of the next unfinished floor, wherever you are standing; repeat to advance", () => Command(CheatCommand.BuildFloor), "Build next floor");
                 Action(section, "Instantly build floor structure", "Complete only the structure stage of the next unfinished floor; its detail stays to build", () => Command(CheatCommand.BuildFloorStructure), "Build structure");
                 Action(section, "Instantly build floor detail", "Complete only the detail stage (vines) of the next unfinished floor; needs its structure built first", () => Command(CheatCommand.BuildFloorDetail), "Build detail");
+                Action(section, "Instantly build floor interior", "Complete only the interior stage (fish tanks) of the next unfinished floor; needs its structure and detail built first", () => Command(CheatCommand.BuildFloorInterior), "Build interior");
                 Action(section, "Instantly build tower", "Finish every floor in one batched operation", () => Command(CheatCommand.BuildTower), "Build tower");
             }
             foreach (string section in new[] { "Quick actions", "World" })

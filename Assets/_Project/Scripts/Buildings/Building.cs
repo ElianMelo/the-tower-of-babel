@@ -247,6 +247,7 @@ namespace TowerOfBabel.Buildings
             if (meshFilter != null && mesh != null)
                 meshFilter.sharedMesh = mesh;
             if (TryGetComponent<GlassWaterFloorLight>(out var river)) river.RefreshPresentation();
+            if (TryGetComponent<FishTank>(out var tank)) tank.ApplyStage(stage);
         }
 
         private void ResolveReferences()

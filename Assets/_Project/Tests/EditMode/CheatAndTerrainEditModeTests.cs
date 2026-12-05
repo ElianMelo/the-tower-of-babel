@@ -138,12 +138,12 @@ namespace TowerOfBabel.Resources.Tests
             try
             {
                 var menu = root.GetComponent<CheatMenuUI>(); menu.BuildView(); menu.ShowPreview();
-                foreach (string action in new[] { "Max level", "Unlock all upgrades", "Instantly build entire floor", "Instantly build floor structure", "Instantly build floor detail", "Instantly build tower", "Set day", "Set night" })
+                foreach (string action in new[] { "Max level", "Unlock all upgrades", "Instantly build entire floor", "Instantly build floor structure", "Instantly build floor detail", "Instantly build floor interior", "Instantly build tower", "Set day", "Set night" })
                     Assert.That(menu.ActionButtons.ContainsKey(action), Is.True, action);
                 Assert.That(menu.ToggleControls.ContainsKey("God mode"), Is.True);
                 Assert.That(menu.ToggleControls.ContainsKey("Rain"), Is.True, "Rain is a quick action.");
                 var order = root.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true).content.Cast<Transform>().Select(t => t.name).ToList();
-                string[] expected = { "God mode", "Max level", "Unlock all upgrades", "Instantly build entire floor", "Instantly build floor structure", "Instantly build floor detail", "Instantly build tower", "Set day", "Set night", "Rain" };
+                string[] expected = { "God mode", "Max level", "Unlock all upgrades", "Instantly build entire floor", "Instantly build floor structure", "Instantly build floor detail", "Instantly build floor interior", "Instantly build tower", "Set day", "Set night", "Rain" };
                 Assert.That(order.Take(expected.Length), Is.EqualTo(expected), "Most used quick actions come first, in order.");
                 Assert.That(menu.ActionButtons.ContainsKey("Level up"), Is.False, "Level up moved out of quick actions.");
                 menu.SelectCategory("Progression");

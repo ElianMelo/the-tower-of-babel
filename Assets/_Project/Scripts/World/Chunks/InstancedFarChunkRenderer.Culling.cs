@@ -105,7 +105,7 @@ namespace TowerOfBabel.World.Chunks
         /// <summary>Solid texels over every deck map; zero while nothing occludes.</summary>
         public int OccluderSolidTexels => occluders != null ? occluders.SolidTexelCount : 0;
         public FarOccluderSet Occluders => occluders;
-        /// <summary>Detail pieces (vines, lava lamps) stop drawing beyond this distance; zero means no limit.</summary>
+        /// <summary>Detail and interior pieces (vines, lava lamps, fish tanks) stop drawing beyond this distance; zero means no limit.</summary>
         public float DetailDrawDistance { get => detailDrawDistance; set => detailDrawDistance = Mathf.Max(0f, value); }
         /// <summary>Nothing of the far tower draws beyond this distance; zero means no limit.</summary>
         public float MaximumDrawDistance { get => maximumDrawDistance; set => maximumDrawDistance = Mathf.Max(0f, value); }

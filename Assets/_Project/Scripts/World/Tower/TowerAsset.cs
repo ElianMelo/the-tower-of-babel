@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace TowerOfBabel.World.Tower
@@ -25,14 +26,26 @@ namespace TowerOfBabel.World.Tower
         Vine10 = 15,
         Vine11 = 16,
         // A lava lamp sconce hung on a pillar, built from iron ingots. It lights up once complete.
-        LavaLamp = 17
+        LavaLamp = 17,
+        // Interior phase: released only after the floor's structure and detail are complete.
+        // Six floor-to-ceiling aquarium shapes on the deck: steps 1-5 build the tank, steps 6-10 stock it with fish.
+        FishTankColumn = 18,
+        FishTankHex = 19,
+        FishTankBubbleStack = 20,
+        FishTankArcInner = 21,
+        FishTankArcOuter = 22,
+        FishTankStadium = 23
     }
 
-    /// <summary>Each floor is built in two phases: the structure first, then the detail that dresses it.</summary>
+    /// <summary>
+    /// Each floor is built in three phases, in order: the structure, the detail that dresses it, then the interior
+    /// that furnishes it. A phase is released once every earlier phase on the floor is complete.
+    /// </summary>
     public enum TowerConstructionPhase : byte
     {
         Structure = 0,
-        Detail = 1
+        Detail = 1,
+        Interior = 2
     }
 
     [Serializable]
@@ -47,6 +60,8 @@ namespace TowerOfBabel.World.Tower
         [SerializeField] private GameObject[] vines = new GameObject[TowerAssetTypeExtensions.VineCount];
         [Tooltip("The buildable lava lamp sconce of the detail phase.")]
         [SerializeField] private GameObject lavaLamp;
+        [Tooltip("One prefab per interior aquarium shape, in TowerAssetType order.")]
+        [SerializeField] private GameObject[] fishTanks = new GameObject[TowerAssetTypeExtensions.FishTankCount];
 
         public bool IsComplete => floor != null && stair != null && pillar != null && arch != null;
 
@@ -60,6 +75,7 @@ namespace TowerOfBabel.World.Tower
                 TowerAssetType.Arch => arch,
                 TowerAssetType.GlassWaterFloor => glassWaterFloor,
                 TowerAssetType.LavaLamp => lavaLamp,
+                _ when assetType.IsFishTank() => fishTanks != null && assetType.FishTankIndex() < fishTanks.Length ? fishTanks[assetType.FishTankIndex()] : null,
                 _ when assetType.IsVine() => vines != null && assetType.VineIndex() < vines.Length ? vines[assetType.VineIndex()] : null,
                 _ => null
             };
@@ -86,6 +102,11 @@ namespace TowerOfBabel.World.Tower
                     break;
                 case TowerAssetType.LavaLamp:
                     lavaLamp = prefab;
+                    break;
+                case var tank when tank.IsFishTank():
+                    if (fishTanks == null || fishTanks.Length < TowerAssetTypeExtensions.FishTankCount)
+                        Array.Resize(ref fishTanks, TowerAssetTypeExtensions.FishTankCount);
+                    fishTanks[tank.FishTankIndex()] = prefab;
                     break;
                 case var vine when vine.IsVine():
                     if (vines == null || vines.Length < TowerAssetTypeExtensions.VineCount)
@@ -117,11 +138,30 @@ namespace TowerOfBabel.World.Tower
             TowerAssetType.Vine8, TowerAssetType.Vine9, TowerAssetType.Vine10, TowerAssetType.Vine11,
             TowerAssetType.LavaLamp
         };
+        public const int FishTankCount = TowerAssetType.FishTankStadium - TowerAssetType.FishTankColumn + 1;
+        /// <summary>The six aquarium shapes, in order.</summary>
+        public static readonly TowerAssetType[] FishTankTypes =
+        {
+            TowerAssetType.FishTankColumn, TowerAssetType.FishTankHex, TowerAssetType.FishTankBubbleStack,
+            TowerAssetType.FishTankArcInner, TowerAssetType.FishTankArcOuter, TowerAssetType.FishTankStadium
+        };
+        /// <summary>Every interior-phase type: the aquarium shapes.</summary>
+        public static readonly TowerAssetType[] InteriorTypes = FishTankTypes;
+        /// <summary>Every type withheld until an earlier phase completes: the detail types, then the interior types.</summary>
+        public static readonly TowerAssetType[] GatedTypes = DetailTypes.Concat(InteriorTypes).ToArray();
+        public const int PhaseCount = (int)TowerConstructionPhase.Interior + 1;
         public static bool IsVine(this TowerAssetType type) => type >= TowerAssetType.Vine0 && type <= TowerAssetType.Vine11;
         public static int VineIndex(this TowerAssetType type) => type - TowerAssetType.Vine0;
         public static bool IsDetail(this TowerAssetType type) => type.IsVine() || type == TowerAssetType.LavaLamp;
+        public static bool IsFishTank(this TowerAssetType type) => type >= TowerAssetType.FishTankColumn && type <= TowerAssetType.FishTankStadium;
+        public static int FishTankIndex(this TowerAssetType type) => type - TowerAssetType.FishTankColumn;
+        public static bool IsInterior(this TowerAssetType type) => type.IsFishTank();
+        /// <summary>True for every type that waits on an earlier phase: detail and interior.</summary>
+        public static bool IsGated(this TowerAssetType type) => type.Phase() != TowerConstructionPhase.Structure;
         public static TowerConstructionPhase Phase(this TowerAssetType type) =>
-            type.IsDetail() ? TowerConstructionPhase.Detail : TowerConstructionPhase.Structure;
+            type.IsInterior() ? TowerConstructionPhase.Interior
+            : type.IsDetail() ? TowerConstructionPhase.Detail
+            : TowerConstructionPhase.Structure;
     }
 
     /// <summary>Marks one generated tower asset root with its structural model type.</summary>

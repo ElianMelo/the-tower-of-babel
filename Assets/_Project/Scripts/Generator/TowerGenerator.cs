@@ -26,6 +26,12 @@ public class TowerGenerator : MonoBehaviour
     [Range(0, 1)] public float detailVineClustering = .75f;
     [FormerlySerializedAs("detailBushSeed")] public int detailSeed = 2417;
 
+    [Header("Interior phase")]
+    [Tooltip("One buildable aquarium prefab per shape, in TowerAssetType order (Column, Hex, BubbleStack, ArcInner, ArcOuter, Stadium). Released once a floor's structure and detail are complete.")]
+    public GameObject[] interiorFishTankObjects = new GameObject[TowerAssetTypeExtensions.FishTankCount];
+    [Tooltip("Floors whose interior is furnished with aquaria.")]
+    public int[] fishTankFloors = { 0 };
+
     public float radius;
     public float pillarAngle;
     public float tileAngle;
@@ -240,6 +246,7 @@ public class TowerGenerator : MonoBehaviour
             EnsurePillarSupports();
             CreateDetailVines();
             CreateDetailLamps();
+            CreateInteriorFishTanks();
             // Decoration data survives ConfigureTower's removal of temporary construction objects.
             GetComponent<TowerBushScatter>()?.Generate(this);
         }
@@ -373,6 +380,134 @@ public class TowerGenerator : MonoBehaviour
         }
     }
 
+    private void CreateInteriorFishTanks()
+    {
+        foreach (var tank in BuildInteriorFishTanks())
+        {
+            var prefab = GetModelPrefab(tank.AssetType);
+            if (prefab == null) continue;
+            var instance = CreateTowerAsset(prefab, tank.AssetType, tank.Position, tank.Rotation, "Interior aquarium");
+            var s = parent.lossyScale;
+            instance.transform.localScale = new Vector3(1 / s.x, 1 / s.y, 1 / s.z);
+        }
+    }
+
+    /// <summary>Interior aquaria for every configured floor, as cached asset data.</summary>
+    public List<ChunkAssetData> BuildInteriorFishTanks()
+    {
+        var result = new List<ChunkAssetData>();
+        if (fishTankFloors == null || heighIncrease <= 0) return result;
+        foreach (int floor in fishTankFloors.Distinct().OrderBy(f => f))
+        {
+            if (floor < 0 || floor >= levels) continue;
+            foreach (var (type, position, rotation) in FishTankPlacements(center, GetWallRadius(floor), tileDecreaseRate,
+                         floor * heighIncrease + .2f, unchecked(detailSeed * 31 + floor)))
+                result.Add(new ChunkAssetData(0, type, position, rotation, Vector3.one));
+        }
+        return result;
+    }
+
+    /// <summary>Radius of curvature the two arc aquaria are modelled with (build_fish_tank.py ARC_INNER/ARC_OUTER).</summary>
+    public const float FishTankArcInnerRadius = 32f, FishTankArcOuterRadius = 63.5f;
+
+    /// <summary>Glass length of the two arc aquaria along their curve, in metres.</summary>
+    public const float FishTankArcInnerLength = 14f, FishTankArcOuterLength = 20f;
+
+    /// <summary>
+    /// Footprint samples of each aquarium shape in tank space (x along the tank, y toward its front, which faces
+    /// away from the tower centre), covering the plinth and its feed pipe with a little clearance. Used to keep every tank off the river channels.
+    /// </summary>
+    public static Vector2[] FishTankFootprint(TowerAssetType type)
+    {
+        var points = new List<Vector2>();
+        void Ring(float r, int n) { for (int i = 0; i < n; i++) points.Add(new Vector2(Mathf.Cos(i * 2 * Mathf.PI / n), Mathf.Sin(i * 2 * Mathf.PI / n)) * r); }
+        void Arc(float half, float depth, float bend)
+        {
+            for (float x = -half; x <= half + 1e-3f; x += .5f)
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float rho = bend + side * depth; float th = x / bend;
+                points.Add(new Vector2(rho * Mathf.Sin(th), bend - rho * Mathf.Cos(th)));
+            }
+        }
+        switch (type)
+        {
+            case TowerAssetType.FishTankColumn: Ring(1.85f, 16); break;
+            case TowerAssetType.FishTankHex: Ring(2.1f, 16); break;
+            case TowerAssetType.FishTankBubbleStack: Ring(1.45f, 16); break;
+            // 3 m deep glass, plinth .17 m beyond it, feed pipe and clearance: 1.8 m either side of the centre line.
+            case TowerAssetType.FishTankArcInner: Arc(FishTankArcInnerLength / 2 + .5f, 1.8f, FishTankArcInnerRadius); break;
+            case TowerAssetType.FishTankArcOuter: Arc(FishTankArcOuterLength / 2 + .5f, 1.8f, FishTankArcOuterRadius); break;
+            case TowerAssetType.FishTankStadium:
+                for (float x = -2.9f; x <= 2.91f; x += .58f) { points.Add(new Vector2(x, 1.05f)); points.Add(new Vector2(x, -1.05f)); }
+                break;
+        }
+        // In the model the tank's front is -y and the arcs bend toward +y, the tower centre.
+        for (int i = 0; i < points.Count; i++) points[i] = new Vector2(points[i].x, -points[i].y);
+        return points.ToArray();
+    }
+
+    /// <summary>
+    /// The first floor's aquarium garden. Long, deep curved walls of water fill the two bands between the river
+    /// rings, so the deck reads as one aquarium hall rather than a scatter of tanks. Each quarter of the deck, between
+    /// two river spokes, holds the same 23 tanks (92 in all) on six rings: by the central pool an inner arc between
+    /// two bubble stacks; two inner arcs; two inner arcs around a hex by the middle ring; past it two outer arcs
+    /// between columns around a stadium; three outer arcs with bubble stacks in their gaps; and three outer arcs with
+    /// columns in their gaps by the outer ring. Rows sit about 5 m apart and tanks in a row about 3 m apart, so there
+    /// is a walkway everywhere. An arc is curved for one ring and also used on its neighbours, where the curves differ
+    /// by a few centimetres over its length. Arcs keep their exact ring; the others get a little seeded jitter. A
+    /// tank's front faces away from the tower centre. Any tank whose footprint would touch a river channel is left out.
+    /// </summary>
+    public static List<(TowerAssetType type, Vector3 position, Quaternion rotation)> FishTankPlacements(Vector2 towerCenter,
+        float wallRadius, float tileDepth, float deckY, int seed)
+    {
+        const float firstFloorWall = 93f;
+        var result = new List<(TowerAssetType, Vector3, Quaternion)>();
+        var random = new System.Random(seed);
+        float scale = wallRadius / firstFloorWall;
+        const TowerAssetType column = TowerAssetType.FishTankColumn, hex = TowerAssetType.FishTankHex,
+            bubbles = TowerAssetType.FishTankBubbleStack, stadium = TowerAssetType.FishTankStadium,
+            inner = TowerAssetType.FishTankArcInner, outer = TowerAssetType.FishTankArcOuter;
+        var pattern = new (TowerAssetType type, float radius, float angle)[]
+        {
+            // Inner band, between the central pool and the middle river ring.
+            (bubbles, 23.5f, 17f), (inner, 23.5f, 45f), (bubbles, 23.5f, 73f),
+            (inner, 32f, 28f), (inner, 32f, 62f),
+            (inner, 40.5f, 25f), (hex, 40.3f, 45f), (inner, 40.5f, 65f),
+            // Outer band, between the middle and outer river rings.
+            (column, 54.5f, 8f), (outer, 54.5f, 24f), (stadium, 54.5f, 45f), (outer, 54.5f, 66f), (column, 54.5f, 82f),
+            (outer, 63.5f, 18f), (bubbles, 63.5f, 31.5f), (outer, 63.5f, 45f), (bubbles, 63.5f, 58.5f), (outer, 63.5f, 72f),
+            (outer, 72.5f, 20f), (column, 72.5f, 32.5f), (outer, 72.5f, 45f), (column, 72.5f, 57.5f), (outer, 72.5f, 70f),
+        };
+        for (int quarter = 0; quarter < 4; quarter++)
+        {
+            foreach (var (type, baseRadius, baseAngle) in pattern)
+            {
+                // Draw every random value first, so one rejected tank never shifts the others.
+                float angleJitter = (float)(random.NextDouble() * 2 - 1) * .6f;
+                float radiusJitter = (float)(random.NextDouble() * 2 - 1) * .4f;
+                bool arc = type == TowerAssetType.FishTankArcInner || type == TowerAssetType.FishTankArcOuter;
+                float radius = baseRadius * scale + (arc ? 0 : radiusJitter);
+                float angle = (quarter * 90f + baseAngle + (arc ? 0 : angleJitter)) * Mathf.Deg2Rad;
+                var outward = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                var tangent = new Vector2(-outward.y, outward.x);
+                Vector2 local = outward * radius;
+                // Tank x runs against the ring tangent seen from above (the model's +x is to the right of its front).
+                bool clear = radius + 2f < wallRadius;
+                foreach (var p in FishTankFootprint(type))
+                {
+                    if (!clear) break;
+                    clear = !GlassWaterFloorLayout.IsChannel(local - tangent * p.x + outward * p.y, wallRadius, tileDepth);
+                }
+                if (!clear) continue;
+                Vector2 world = towerCenter + local;
+                result.Add((type, new Vector3(world.x, deckY, world.y),
+                    Quaternion.LookRotation(new Vector3(outward.x, 0, outward.y), Vector3.up)));
+            }
+        }
+        return result;
+    }
+
     /// <summary>
     /// Deterministic detail-phase vines. The outside and inside face of every pillar are considered separately, so each
     /// face is its own building block. A smooth random density around each ring makes vines gather into patches with
@@ -491,6 +626,8 @@ public class TowerGenerator : MonoBehaviour
             TowerAssetType.Pillar => pillarObject,
             TowerAssetType.Arch => archObject,
             TowerAssetType.LavaLamp => detailLavaLampObject,
+            _ when assetType.IsFishTank() =>
+                interiorFishTankObjects != null && assetType.FishTankIndex() < interiorFishTankObjects.Length ? interiorFishTankObjects[assetType.FishTankIndex()] : null,
             _ when assetType.IsVine() =>
                 detailVineObjects != null && assetType.VineIndex() < detailVineObjects.Length ? detailVineObjects[assetType.VineIndex()] : null,
             _ => null

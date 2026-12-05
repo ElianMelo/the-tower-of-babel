@@ -445,7 +445,7 @@ namespace TowerOfBabel.World.Chunks
 
                 Mesh mesh = building != null ? building.GetStageMesh(stage) : meshFilter.sharedMesh;
                 if (mesh == null) continue;
-                var batch = new TypeBatch(mesh, meshRenderer, assetType.IsDetail(), assetType.IsFloor() ? chunkManager : null,
+                var batch = new TypeBatch(mesh, meshRenderer, assetType.IsGated(), assetType.IsFloor() ? chunkManager : null,
                     assetType == TowerAssetType.GlassWaterFloor, stage, FarLitShader);
                 // Simplified meshes match the finished piece; part-built stages keep their own mesh.
                 if (stage == ChunkAssetData.CompletedStage && (int)assetType * 2 + 1 < (meshLods?.Length ?? 0))

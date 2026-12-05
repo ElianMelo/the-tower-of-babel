@@ -39,11 +39,11 @@ namespace TowerOfBabel.World.Tests
         public void TearDown() => Object.DestroyImmediate(root);
 
         [Test]
-        public void Vines_AreDetailAssetsAndEverythingElseIsStructure()
+        public void Vines_AreDetailAssetsAndEverythingButInteriorIsStructure()
         {
             Assert.That(TowerAssetType.Vine0.Phase(), Is.EqualTo(TowerConstructionPhase.Detail));
             foreach (TowerAssetType type in System.Enum.GetValues(typeof(TowerAssetType)))
-                if (!type.IsDetail()) Assert.That(type.Phase(), Is.EqualTo(TowerConstructionPhase.Structure), type.ToString());
+                if (!type.IsDetail() && !type.IsInterior()) Assert.That(type.Phase(), Is.EqualTo(TowerConstructionPhase.Structure), type.ToString());
             Assert.That(manager.TryGetAsset(Ground, VineIndex, out var vine) && vine.AssetType == TowerAssetType.Vine0);
         }
 

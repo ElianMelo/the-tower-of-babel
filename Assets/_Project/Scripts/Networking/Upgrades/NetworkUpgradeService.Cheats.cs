@@ -91,7 +91,7 @@ namespace TowerOfBabel.Networking.Upgrades
                 case CheatCommand.InstantProcess: success = resources != null && resources.ServerCheatProcess(sender, processor); break;
                 case CheatCommand.BuildAsset: case CheatCommand.AdvanceAsset: case CheatCommand.ResetAsset:
                 case CheatCommand.BuildFloor: case CheatCommand.ResetFloor: case CheatCommand.BuildTower: case CheatCommand.ResetTower:
-                case CheatCommand.BuildFloorStructure: case CheatCommand.BuildFloorDetail:
+                case CheatCommand.BuildFloorStructure: case CheatCommand.BuildFloorDetail: case CheatCommand.BuildFloorInterior:
                     success = NetworkBuildingService.Instance != null && NetworkBuildingService.Instance.ServerCheatConstruction(command, floor, new ChunkKey(keyFloor, x, z), localIndex, out failure); break;
                 case CheatCommand.UnlockAllUpgrades:
                     if (config == null) break;

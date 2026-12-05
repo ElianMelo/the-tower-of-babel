@@ -1299,7 +1299,7 @@ Light:
   serializedVersion: 12
   m_Type: 1
   m_Color: {r: 1, g: 0.97, b: 0.88, a: 1}
-  m_Intensity: 2.3633368
+  m_Intensity: 2.3153865
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1411,7 +1411,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.LensFlareComponentSRP
   m_LensFlareData: {fileID: 11400000, guid: 15d76ef70c24ef242aedec97efdbb43c, type: 2}
   version: 0
-  intensity: 0.8370151
+  intensity: 0.8200327
   maxAttenuationDistance: 100
   maxAttenuationScale: 100
   distanceAttenuationCurve:
@@ -10387,6 +10387,12 @@ MonoBehaviour:
       rotation: {x: 0, y: -0.8126417, z: 0, w: 0.5827637}
       scale: {x: 1, y: 1, z: 1}
       stage: 0
+    - localIndex: 144
+      assetType: 22
+      position: {x: -68.127716, y: 0.2, z: -24.796461}
+      rotation: {x: 0, y: -0.819152, z: 0, w: 0.57357645}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
   - key:
       floorIndex: 0
       x: -3
@@ -11218,6 +11224,12 @@ MonoBehaviour:
       assetType: 17
       position: {x: -87.033394, y: 3.6, z: 31.677551}
       rotation: {x: 0, y: 0.819152, z: 0, w: 0.5735765}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 138
+      assetType: 22
+      position: {x: -68.127716, y: 0.2, z: 24.796465}
+      rotation: {x: 0, y: -0.57357645, z: -0, w: 0.8191521}
       scale: {x: 1, y: 1, z: 1}
       stage: 0
   - key:
@@ -13232,6 +13244,48 @@ MonoBehaviour:
       rotation: {x: 0, y: 0.4209347, z: 0, w: -0.90709096}
       scale: {x: 0.975, y: 1.25, z: 0.83720076}
       stage: 0
+    - localIndex: 77
+      assetType: 18
+      position: {x: -61.22104, y: 0.2, z: -39.461308}
+      rotation: {x: 0, y: 0.8780024, z: 0, w: -0.4786562}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 78
+      assetType: 18
+      position: {x: -38.765766, y: 0.2, z: -61.663284}
+      rotation: {x: 0, y: 0.9608849, z: 0, w: -0.2769481}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 79
+      assetType: 20
+      position: {x: -54.49028, y: 0.2, z: -32.93622}
+      rotation: {x: 0, y: 0.87100184, z: 0, w: -0.49127984}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 80
+      assetType: 20
+      position: {x: -32.96498, y: 0.2, z: -54.141655}
+      rotation: {x: 0, y: 0.96284324, z: 0, w: -0.270061}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 81
+      assetType: 22
+      position: {x: -51.265244, y: 0.2, z: -51.265236}
+      rotation: {x: 0, y: 0.9238795, z: 0, w: -0.38268346}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 82
+      assetType: 22
+      position: {x: -44.901283, y: 0.2, z: -44.901276}
+      rotation: {x: 0, y: 0.9238795, z: 0, w: -0.38268346}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 83
+      assetType: 23
+      position: {x: -39.070087, y: 0.2, z: -38.285473}
+      rotation: {x: 0, y: 0.921927, z: 0, w: -0.38736376}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
   - key:
       floorIndex: 0
       x: -2
@@ -13735,6 +13789,30 @@ MonoBehaviour:
       rotation: {x: 0, y: 0.37013805, z: 0, w: -0.9289768}
       scale: {x: 0.975, y: 1.25, z: 0.8341467}
       stage: 0
+    - localIndex: 83
+      assetType: 18
+      position: {x: -54.082058, y: 0.2, z: -7.460713}
+      rotation: {x: 0, y: -0.75387585, z: 0, w: 0.65701693}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 84
+      assetType: 21
+      position: {x: -36.705467, y: 0.2, z: -17.11604}
+      rotation: {x: 0, y: -0.8433915, z: 0, w: 0.53729963}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 85
+      assetType: 22
+      position: {x: -60.39209, y: 0.2, z: -19.622578}
+      rotation: {x: 0, y: -0.80901694, z: 0, w: 0.5877853}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 86
+      assetType: 22
+      position: {x: -49.78823, y: 0.2, z: -22.167141}
+      rotation: {x: 0, y: -0.83867055, z: 0, w: 0.54463917}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
   - key:
       floorIndex: 0
       x: -2
@@ -14208,6 +14286,30 @@ MonoBehaviour:
       rotation: {x: 0, y: -0.3701381, z: 0, w: -0.9289767}
       scale: {x: 0.975, y: 1.25, z: 0.8341467}
       stage: 0
+    - localIndex: 78
+      assetType: 18
+      position: {x: -53.66232, y: 0.2, z: 7.2569113}
+      rotation: {x: 0, y: -0.65802234, z: -0, w: 0.7529984}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 79
+      assetType: 21
+      position: {x: -36.705463, y: 0.2, z: 17.116043}
+      rotation: {x: 0, y: -0.5372996, z: -0, w: 0.8433915}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 80
+      assetType: 22
+      position: {x: -60.392086, y: 0.2, z: 19.622581}
+      rotation: {x: 0, y: -0.58778524, z: -0, w: 0.80901706}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 81
+      assetType: 22
+      position: {x: -49.78823, y: 0.2, z: 22.167143}
+      rotation: {x: 0, y: -0.54463905, z: -0, w: 0.83867055}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
   - key:
       floorIndex: 0
       x: -2
@@ -14674,6 +14776,48 @@ MonoBehaviour:
       position: {x: -32.34595, y: 0.2, z: 38.258957}
       rotation: {x: 0, y: -0.42093477, z: 0, w: -0.9070909}
       scale: {x: 0.975, y: 1.25, z: 0.83720076}
+      stage: 0
+    - localIndex: 77
+      assetType: 18
+      position: {x: -61.102444, y: 0.2, z: 38.65314}
+      rotation: {x: 0, y: -0.48238623, z: -0, w: 0.8759586}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 78
+      assetType: 18
+      position: {x: -39.313145, y: 0.2, z: 60.645264}
+      rotation: {x: 0, y: -0.283624, z: -0, w: 0.9589356}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 79
+      assetType: 20
+      position: {x: -54.021133, y: 0.2, z: 33.33163}
+      rotation: {x: 0, y: -0.48728794, z: -0, w: 0.87324136}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 80
+      assetType: 20
+      position: {x: -33.335205, y: 0.2, z: 53.750175}
+      rotation: {x: 0, y: -0.27401534, z: -0, w: 0.96172535}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 81
+      assetType: 22
+      position: {x: -51.26524, y: 0.2, z: 51.26524}
+      rotation: {x: 0, y: -0.38268346, z: -0, w: 0.92387956}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 82
+      assetType: 22
+      position: {x: -44.90128, y: 0.2, z: 44.90128}
+      rotation: {x: 0, y: -0.38268346, z: -0, w: 0.92387956}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 83
+      assetType: 23
+      position: {x: -38.977818, y: 0.2, z: 38.46052}
+      rotation: {x: 0, y: -0.38576707, z: -0, w: 0.9225962}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
   - key:
       floorIndex: 0
@@ -16251,6 +16395,12 @@ MonoBehaviour:
       rotation: {x: 0, y: 0.014074808, z: 0, w: 0.99990094}
       scale: {x: 1, y: 1, z: 1}
       stage: 0
+    - localIndex: 141
+      assetType: 22
+      position: {x: -24.796455, y: 0.2, z: -68.127716}
+      rotation: {x: 0, y: 0.9848078, z: 0, w: -0.17364812}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
   - key:
       floorIndex: 0
       x: -1
@@ -16717,6 +16867,30 @@ MonoBehaviour:
       position: {x: -0.8341151, y: 0.2, z: -46.19245}
       rotation: {x: 0, y: 0.7006946, z: 0, w: -0.71346134}
       scale: {x: 0.975, y: 1.25, z: 0.8341467}
+      stage: 0
+    - localIndex: 77
+      assetType: 18
+      position: {x: -7.736154, y: 0.2, z: -54.117268}
+      rotation: {x: 0, y: 0.9974809, z: 0, w: -0.07093523}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 78
+      assetType: 21
+      position: {x: -17.116035, y: 0.2, z: -36.705467}
+      rotation: {x: 0, y: 0.976296, z: 0, w: -0.21643956}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 79
+      assetType: 22
+      position: {x: -22.167147, y: 0.2, z: -49.788227}
+      rotation: {x: 0, y: 0.9781476, z: 0, w: -0.20791171}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 80
+      assetType: 22
+      position: {x: -19.622585, y: 0.2, z: -60.392086}
+      rotation: {x: 0, y: 0.98768836, z: 0, w: -0.15643452}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
   - key:
       floorIndex: 0
@@ -17209,6 +17383,42 @@ MonoBehaviour:
       rotation: {x: 0, y: 0.6961339, z: 0, w: -0.71791196}
       scale: {x: 0.975, y: 1.25, z: 0.8223574}
       stage: 0
+    - localIndex: 81
+      assetType: 19
+      position: {x: -28.377338, y: 0.2, z: -28.409544}
+      rotation: {x: 0, y: 0.92398804, z: 0, w: -0.38242146}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 82
+      assetType: 20
+      position: {x: -22.31706, y: 0.2, z: -6.987079}
+      rotation: {x: 0, y: -0.8058478, z: 0, w: 0.59212273}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 83
+      assetType: 20
+      position: {x: -7.000653, y: 0.2, z: -22.780626}
+      rotation: {x: 0, y: 0.9889091, z: 0, w: -0.14852208}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 84
+      assetType: 21
+      position: {x: -28.254324, y: 0.2, z: -15.023088}
+      rotation: {x: 0, y: -0.8571673, z: 0, w: 0.5150381}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 85
+      assetType: 21
+      position: {x: -16.61701, y: 0.2, z: -16.617008}
+      rotation: {x: 0, y: 0.9238795, z: 0, w: -0.38268346}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 86
+      assetType: 21
+      position: {x: -15.023092, y: 0.2, z: -28.254322}
+      rotation: {x: 0, y: 0.9702957, z: 0, w: -0.24192195}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
   - key:
       floorIndex: 0
       x: -1
@@ -17687,6 +17897,42 @@ MonoBehaviour:
       position: {x: -0.00000014424667, y: 0.2, z: 3.2999792}
       rotation: {x: 0, y: -0.70710677, z: 0, w: -0.70710677}
       scale: {x: 0.8249948, y: 1.25, z: 0.43196627}
+      stage: 0
+    - localIndex: 79
+      assetType: 19
+      position: {x: -28.261936, y: 0.2, z: 28.592278}
+      rotation: {x: 0, y: -0.37999785, z: -0, w: 0.9249874}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 80
+      assetType: 20
+      position: {x: -22.342634, y: 0.2, z: 6.89152}
+      rotation: {x: 0, y: -0.5938246, z: -0, w: 0.8045945}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 81
+      assetType: 20
+      position: {x: -6.627162, y: 0.2, z: 22.342419}
+      rotation: {x: 0, y: -0.14367661, z: -0, w: 0.98962474}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 82
+      assetType: 21
+      position: {x: -28.254322, y: 0.2, z: 15.02309}
+      rotation: {x: 0, y: -0.5150381, z: -0, w: 0.85716736}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 83
+      assetType: 21
+      position: {x: -16.617008, y: 0.2, z: 16.617008}
+      rotation: {x: 0, y: -0.38268346, z: -0, w: 0.92387956}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 84
+      assetType: 21
+      position: {x: -15.02309, y: 0.2, z: 28.254322}
+      rotation: {x: 0, y: -0.24192192, z: -0, w: 0.9702957}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
   - key:
       floorIndex: 0
@@ -18172,6 +18418,30 @@ MonoBehaviour:
       position: {x: -0.0000016785164, y: 0.2, z: 38.39998}
       rotation: {x: 0, y: -0.70710677, z: 0, w: -0.70710677}
       scale: {x: 0.975, y: 1.25, z: 0.83775765}
+      stage: 0
+    - localIndex: 80
+      assetType: 18
+      position: {x: -7.9072213, y: 0.2, z: 53.874496}
+      rotation: {x: 0, y: -0.07280086, z: -0, w: 0.9973465}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 81
+      assetType: 21
+      position: {x: -17.116043, y: 0.2, z: 36.705463}
+      rotation: {x: 0, y: -0.21643963, z: -0, w: 0.976296}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 82
+      assetType: 22
+      position: {x: -22.167143, y: 0.2, z: 49.78823}
+      rotation: {x: 0, y: -0.20791166, z: -0, w: 0.9781476}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 83
+      assetType: 22
+      position: {x: -19.622576, y: 0.2, z: 60.39209}
+      rotation: {x: 0, y: -0.15643445, z: -0, w: 0.98768836}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
   - key:
       floorIndex: 0
@@ -19016,6 +19286,12 @@ MonoBehaviour:
       assetType: 17
       position: {x: -4.691081, y: 3.6, z: 92.50013}
       rotation: {x: 0, y: 0.9996791, z: 0, w: 0.025332745}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 140
+      assetType: 22
+      position: {x: -24.79646, y: 0.2, z: 68.127716}
+      rotation: {x: 0, y: -0.17364816, z: -0, w: 0.9848078}
       scale: {x: 1, y: 1, z: 1}
       stage: 0
   - key:
@@ -19875,6 +20151,12 @@ MonoBehaviour:
       rotation: {x: 0, y: -0.16532536, z: -0, w: 0.9862391}
       scale: {x: 1, y: 1, z: 1}
       stage: 0
+    - localIndex: 142
+      assetType: 22
+      position: {x: 24.796457, y: 0.2, z: -68.127716}
+      rotation: {x: 0, y: 0.9848078, z: 0, w: 0.17364815}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
   - key:
       floorIndex: 0
       x: 0
@@ -20360,6 +20642,30 @@ MonoBehaviour:
       rotation: {x: 0, y: 0.9075753, z: 0, w: -0.41988933}
       scale: {x: 0.975, y: 1.25, z: 0.8341467}
       stage: 0
+    - localIndex: 80
+      assetType: 18
+      position: {x: 7.4603524, y: 0.2, z: -54.367073}
+      rotation: {x: 0, y: 0.9976763, z: 0, w: 0.068132274}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 81
+      assetType: 21
+      position: {x: 17.116035, y: 0.2, z: -36.705467}
+      rotation: {x: 0, y: 0.976296, z: 0, w: 0.21643956}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 82
+      assetType: 22
+      position: {x: 19.622587, y: 0.2, z: -60.392086}
+      rotation: {x: 0, y: 0.98768836, z: 0, w: 0.15643455}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 83
+      assetType: 22
+      position: {x: 22.167149, y: 0.2, z: -49.788227}
+      rotation: {x: 0, y: 0.9781476, z: 0, w: 0.20791173}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
   - key:
       floorIndex: 0
       x: 0
@@ -20832,6 +21138,42 @@ MonoBehaviour:
       position: {x: 30.4206, y: 0.2, z: -3.3084326}
       rotation: {x: 0, y: 0.9985334, z: 0, w: -0.05413887}
       scale: {x: 0.975, y: 1.25, z: 0.8287299}
+      stage: 0
+    - localIndex: 78
+      assetType: 19
+      position: {x: 28.845913, y: 0.2, z: -28.396194}
+      rotation: {x: 0, y: 0.92236924, z: 0, w: 0.3863096}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 79
+      assetType: 20
+      position: {x: 6.910682, y: 0.2, z: -22.510864}
+      rotation: {x: 0, y: 0.9889304, z: 0, w: 0.14838015}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 80
+      assetType: 20
+      position: {x: 22.148853, y: 0.2, z: -6.6568193}
+      rotation: {x: 0, y: 0.80244327, z: 0, w: 0.59672844}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 81
+      assetType: 21
+      position: {x: 15.023093, y: 0.2, z: -28.254322}
+      rotation: {x: 0, y: 0.9702957, z: 0, w: 0.24192196}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 82
+      assetType: 21
+      position: {x: 16.617006, y: 0.2, z: -16.617012}
+      rotation: {x: 0, y: 0.92387956, z: 0, w: 0.38268337}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 83
+      assetType: 21
+      position: {x: 28.254324, y: 0.2, z: -15.0230875}
+      rotation: {x: 0, y: 0.8571673, z: 0, w: 0.5150382}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
   - key:
       floorIndex: 0
@@ -21342,6 +21684,42 @@ MonoBehaviour:
       rotation: {x: 0, y: -1, z: 0, w: -0.00000004371139}
       scale: {x: 0.975, y: 1.25, z: 0.8287299}
       stage: 0
+    - localIndex: 84
+      assetType: 19
+      position: {x: 28.705833, y: 0.2, z: 28.4403}
+      rotation: {x: 0, y: 0.38482887, z: 0, w: 0.922988}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 85
+      assetType: 20
+      position: {x: 6.6944284, y: 0.2, z: 22.192144}
+      rotation: {x: 0, y: 0.14596505, z: 0, w: 0.98928976}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 86
+      assetType: 20
+      position: {x: 22.699926, y: 0.2, z: 6.9337015}
+      rotation: {x: 0, y: 0.5949258, z: 0, w: 0.8037806}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 87
+      assetType: 21
+      position: {x: 15.023091, y: 0.2, z: 28.254322}
+      rotation: {x: 0, y: 0.24192192, z: 0, w: 0.9702957}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 88
+      assetType: 21
+      position: {x: 16.617008, y: 0.2, z: 16.617008}
+      rotation: {x: 0, y: 0.38268346, z: 0, w: 0.92387956}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 89
+      assetType: 21
+      position: {x: 28.254322, y: 0.2, z: 15.02309}
+      rotation: {x: 0, y: 0.5150381, z: 0, w: 0.85716736}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
   - key:
       floorIndex: 0
       x: 0
@@ -21808,6 +22186,30 @@ MonoBehaviour:
       position: {x: 29.909235, y: 0.2, z: 35.211872}
       rotation: {x: 0, y: -0.9075754, z: 0, w: -0.41988906}
       scale: {x: 0.975, y: 1.25, z: 0.8341467}
+      stage: 0
+    - localIndex: 77
+      assetType: 18
+      position: {x: 7.028029, y: 0.2, z: 53.883366}
+      rotation: {x: 0, y: 0.064803675, z: 0, w: 0.99789804}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 78
+      assetType: 21
+      position: {x: 17.11604, y: 0.2, z: 36.705467}
+      rotation: {x: 0, y: 0.21643959, z: 0, w: 0.976296}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 79
+      assetType: 22
+      position: {x: 19.622578, y: 0.2, z: 60.39209}
+      rotation: {x: 0, y: 0.15643446, z: 0, w: 0.98768836}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 80
+      assetType: 22
+      position: {x: 22.167145, y: 0.2, z: 49.78823}
+      rotation: {x: 0, y: 0.20791167, z: 0, w: 0.9781476}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
   - key:
       floorIndex: 0
@@ -22646,6 +23048,12 @@ MonoBehaviour:
       assetType: 17
       position: {x: 28.223806, y: 3.6, z: 88.21392}
       rotation: {x: 0, y: 0.9880381, z: 0, w: -0.15420972}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 139
+      assetType: 22
+      position: {x: 24.796461, y: 0.2, z: 68.127716}
+      rotation: {x: 0, y: 0.17364821, z: 0, w: 0.9848078}
       scale: {x: 1, y: 1, z: 1}
       stage: 0
   - key:
@@ -23876,6 +24284,48 @@ MonoBehaviour:
       rotation: {x: 0, y: 0.931215, z: 0, w: -0.36447042}
       scale: {x: 0.975, y: 1.25, z: 0.836449}
       stage: 0
+    - localIndex: 78
+      assetType: 18
+      position: {x: 39.417088, y: 0.2, z: -60.50151}
+      rotation: {x: 0, y: 0.9586101, z: 0, w: 0.28472215}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 79
+      assetType: 18
+      position: {x: 61.318584, y: 0.2, z: -38.19165}
+      rotation: {x: 0, y: 0.8742653, z: 0, w: 0.48544842}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 80
+      assetType: 20
+      position: {x: 33.083572, y: 0.2, z: -53.93341}
+      rotation: {x: 0, y: 0.96239465, z: 0, w: 0.27165535}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 81
+      assetType: 20
+      position: {x: 53.96388, y: 0.2, z: -33.615772}
+      rotation: {x: 0, y: 0.8742813, z: 0, w: 0.4854197}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 82
+      assetType: 22
+      position: {x: 44.90127, y: 0.2, z: -44.901287}
+      rotation: {x: 0, y: 0.92387956, z: 0, w: 0.38268337}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 83
+      assetType: 22
+      position: {x: 51.265232, y: 0.2, z: -51.26525}
+      rotation: {x: 0, y: 0.92387956, z: 0, w: 0.38268337}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 84
+      assetType: 23
+      position: {x: 38.415707, y: 0.2, z: -38.282486}
+      rotation: {x: 0, y: 0.92354685, z: 0, w: 0.38348565}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
   - key:
       floorIndex: 0
       x: 1
@@ -24330,6 +24780,30 @@ MonoBehaviour:
       position: {x: 61.709354, y: 0.2, z: -3.3457713}
       rotation: {x: 0, y: 0.99963325, z: 0, w: -0.027079597}
       scale: {x: 0.975, y: 1.25, z: 0.8368552}
+      stage: 0
+    - localIndex: 75
+      assetType: 18
+      position: {x: 54.205902, y: 0.2, z: -8.103923}
+      rotation: {x: 0, y: 0.7575814, z: 0, w: 0.65274066}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 76
+      assetType: 21
+      position: {x: 36.705463, y: 0.2, z: -17.116047}
+      rotation: {x: 0, y: 0.84339154, z: 0, w: 0.5372995}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 77
+      assetType: 22
+      position: {x: 49.78823, y: 0.2, z: -22.16714}
+      rotation: {x: 0, y: 0.83867055, z: 0, w: 0.54463917}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 78
+      assetType: 22
+      position: {x: 60.39209, y: 0.2, z: -19.622576}
+      rotation: {x: 0, y: 0.80901694, z: 0, w: 0.5877853}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
   - key:
       floorIndex: 0
@@ -24834,6 +25308,30 @@ MonoBehaviour:
       rotation: {x: 0, y: -1, z: 0, w: -0.00000004371139}
       scale: {x: 0.975, y: 1.25, z: 0.8368552}
       stage: 0
+    - localIndex: 83
+      assetType: 18
+      position: {x: 54.176968, y: 0.2, z: 7.159183}
+      rotation: {x: 0, y: 0.6591641, z: 0, w: 0.7519992}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 84
+      assetType: 21
+      position: {x: 36.705463, y: 0.2, z: 17.11604}
+      rotation: {x: 0, y: 0.5372996, z: 0, w: 0.8433915}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 85
+      assetType: 22
+      position: {x: 49.788227, y: 0.2, z: 22.167147}
+      rotation: {x: 0, y: 0.54463905, z: 0, w: 0.8386706}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 86
+      assetType: 22
+      position: {x: 60.39209, y: 0.2, z: 19.62258}
+      rotation: {x: 0, y: 0.5877853, z: 0, w: 0.809017}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
   - key:
       floorIndex: 0
       x: 1
@@ -25306,6 +25804,48 @@ MonoBehaviour:
       position: {x: 62.564274, y: 0.2, z: 57.833824}
       rotation: {x: 0, y: -0.9312149, z: 0, w: -0.36447045}
       scale: {x: 0.975, y: 1.25, z: 0.836449}
+      stage: 0
+    - localIndex: 78
+      assetType: 18
+      position: {x: 39.059223, y: 0.2, z: 60.90077}
+      rotation: {x: 0, y: 0.28129005, z: 0, w: 0.9596228}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 79
+      assetType: 18
+      position: {x: 61.114037, y: 0.2, z: 39.35801}
+      rotation: {x: 0, y: 0.47883046, z: 0, w: 0.8779074}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 80
+      assetType: 20
+      position: {x: 33.45453, y: 0.2, z: 53.930416}
+      rotation: {x: 0, y: 0.2740639, z: 0, w: 0.9617115}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 81
+      assetType: 20
+      position: {x: 54.076534, y: 0.2, z: 32.91727}
+      rotation: {x: 0, y: 0.4899184, z: 0, w: 0.8717683}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 82
+      assetType: 22
+      position: {x: 44.90128, y: 0.2, z: 44.90128}
+      rotation: {x: 0, y: 0.38268346, z: 0, w: 0.92387956}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 83
+      assetType: 22
+      position: {x: 51.26524, y: 0.2, z: 51.26524}
+      rotation: {x: 0, y: 0.38268346, z: 0, w: 0.92387956}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 84
+      assetType: 23
+      position: {x: 38.43647, y: 0.2, z: 38.288193}
+      rotation: {x: 0, y: 0.383576, z: 0, w: 0.9235093}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
   - key:
       floorIndex: 0
@@ -27727,6 +28267,12 @@ MonoBehaviour:
       rotation: {x: 0, y: 0.745776, z: 0, w: 0.66619676}
       scale: {x: 1, y: 1, z: 1}
       stage: 0
+    - localIndex: 129
+      assetType: 22
+      position: {x: 68.12771, y: 0.2, z: -24.796476}
+      rotation: {x: 0, y: 0.8191521, z: 0, w: 0.57357633}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
   - key:
       floorIndex: 0
       x: 2
@@ -28606,6 +29152,12 @@ MonoBehaviour:
       assetType: 17
       position: {x: 92.619, y: 3.6, z: 0}
       rotation: {x: 0, y: -0.7071069, z: 0, w: 0.7071067}
+      scale: {x: 1, y: 1, z: 1}
+      stage: 0
+    - localIndex: 146
+      assetType: 22
+      position: {x: 68.127716, y: 0.2, z: 24.79646}
+      rotation: {x: 0, y: 0.57357645, z: 0, w: 0.81915206}
       scale: {x: 1, y: 1, z: 1}
       stage: 0
   - key:
@@ -52281,14 +52833,14 @@ MonoBehaviour:
     - localIndex: 133
       assetType: 9
       position: {x: -86.51356, y: 12, z: 24.80734}
-      rotation: {x: 0, y: -0.60181516, z: -0, w: 0.7986355}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.7986355, z: 0, w: 0.60181516}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 134
       assetType: 9
       position: {x: -86.51356, y: 12, z: 24.80734}
-      rotation: {x: 0, y: 0.7986355, z: 0, w: 0.60181516}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: -0.60181516, z: -0, w: 0.7986355}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 135
       assetType: 11
@@ -87980,13 +88532,13 @@ MonoBehaviour:
     - localIndex: 97
       assetType: 12
       position: {x: 75.193924, y: 18, z: -49.455776}
-      rotation: {x: 0, y: -0.47460055, z: -0, w: 0.88020134}
+      rotation: {x: 0, y: 0.88020134, z: 0, w: 0.47460055}
       scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 98
       assetType: 12
       position: {x: 75.193924, y: 18, z: -49.455776}
-      rotation: {x: 0, y: 0.88020134, z: 0, w: 0.47460055}
+      rotation: {x: 0, y: -0.47460055, z: -0, w: 0.88020134}
       scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 99
@@ -154086,14 +154638,14 @@ MonoBehaviour:
     - localIndex: 103
       assetType: 10
       position: {x: -20.727633, y: 42, z: -81.40249}
-      rotation: {x: 0, y: 0.12434379, z: 0, w: 0.99223924}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.99223924, z: 0, w: -0.12434379}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 104
       assetType: 10
       position: {x: -20.727633, y: 42, z: -81.40249}
-      rotation: {x: 0, y: 0.99223924, z: 0, w: -0.12434379}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.12434379, z: 0, w: 0.99223924}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 105
       assetType: 10
@@ -258036,14 +258588,14 @@ MonoBehaviour:
     - localIndex: 92
       assetType: 5
       position: {x: 8.880334, y: 78, z: -74.47241}
-      rotation: {x: 0, y: -0.059306614, z: -0, w: 0.9982399}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.9982399, z: 0, w: 0.059306614}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 93
       assetType: 5
       position: {x: 8.880334, y: 78, z: -74.47241}
-      rotation: {x: 0, y: 0.9982399, z: 0, w: 0.059306614}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: -0.059306614, z: -0, w: 0.9982399}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 94
       assetType: 7
@@ -285008,14 +285560,14 @@ MonoBehaviour:
     - localIndex: 75
       assetType: 5
       position: {x: -28.517727, y: 90, z: -66.11157}
-      rotation: {x: 0, y: 0.20221744, z: 0, w: 0.9793407}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.9793407, z: 0, w: -0.20221744}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 76
       assetType: 5
       position: {x: -28.517727, y: 90, z: -66.11157}
-      rotation: {x: 0, y: 0.9793407, z: 0, w: -0.20221744}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.20221744, z: 0, w: 0.9793407}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 77
       assetType: 7
@@ -320264,14 +320816,14 @@ MonoBehaviour:
     - localIndex: 134
       assetType: 15
       position: {x: 47.096184, y: 102, z: -50.427666}
-      rotation: {x: 0, y: 0.93027836, z: 0, w: 0.3668544}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: -0.3668544, z: -0, w: 0.93027836}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 135
       assetType: 15
       position: {x: 47.096184, y: 102, z: -50.427666}
-      rotation: {x: 0, y: -0.3668544, z: -0, w: 0.93027836}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.93027836, z: 0, w: 0.3668544}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 136
       assetType: 15
@@ -447141,14 +447693,14 @@ MonoBehaviour:
     - localIndex: 139
       assetType: 11
       position: {x: -5.747352, y: 168, z: 50.67512}
-      rotation: {x: 0, y: 0.99840623, z: 0, w: 0.05643654}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: -0.05643654, z: -0, w: 0.99840623}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 140
       assetType: 11
       position: {x: -5.747352, y: 168, z: 50.67512}
-      rotation: {x: 0, y: -0.05643654, z: -0, w: 0.99840623}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.99840623, z: 0, w: 0.05643654}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 141
       assetType: 13
@@ -485764,14 +486316,14 @@ MonoBehaviour:
     - localIndex: 135
       assetType: 11
       position: {x: 21.587105, y: 192, z: -39.484135}
-      rotation: {x: 0, y: 0.96887183, z: 0, w: 0.24756289}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: -0.24756289, z: -0, w: 0.96887183}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 136
       assetType: 11
       position: {x: 21.587105, y: 192, z: -39.484135}
-      rotation: {x: 0, y: -0.24756289, z: -0, w: 0.96887183}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.96887183, z: 0, w: 0.24756289}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 137
       assetType: 11
@@ -535032,13 +535584,13 @@ MonoBehaviour:
     - localIndex: 151
       assetType: 7
       position: {x: 17.999998, y: 228, z: 31.176916}
-      rotation: {x: 0, y: 0.25881904, z: 0, w: 0.9659259}
+      rotation: {x: 0, y: 0.9659259, z: -0, w: -0.25881904}
       scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 152
       assetType: 7
       position: {x: 17.999998, y: 228, z: 31.176916}
-      rotation: {x: 0, y: 0.9659259, z: -0, w: -0.25881904}
+      rotation: {x: 0, y: 0.25881904, z: 0, w: 0.9659259}
       scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 153
@@ -571536,6 +572088,13 @@ MonoBehaviour:
     - {fileID: 7236363223551269976, guid: 9027923f9647db645982e5e297e72cfe, type: 3}
     - {fileID: 7094149893147849528, guid: 01ab8b947ebf74c4ab12e6d68c7ec899, type: 3}
     lavaLamp: {fileID: 4170651203838080145, guid: 20402450c1b1df941adc71a140478f8b, type: 3}
+    fishTanks:
+    - {fileID: 8502678750850150784, guid: a3f07b49d2c35ce479ed320fb84e7a77, type: 3}
+    - {fileID: 2041711198150659197, guid: 931ff5a78d3719f4592f8a07a14fbdfb, type: 3}
+    - {fileID: 917754319213194040, guid: 146570e471627284d8567df61dbf833b, type: 3}
+    - {fileID: 2471758233759727512, guid: 0efc7d5b36d88bd4e8057330d28f3f66, type: 3}
+    - {fileID: 7458333225268452346, guid: b9e1f1d20d684c04992f4dfef373b276, type: 3}
+    - {fileID: 1092286298347075012, guid: 48628484c9ace7640a0df5f9c481ec07, type: 3}
   radialFloors: 1
   floorCenter: {x: 0, y: 0}
   floorRadialDepth: 3.9
@@ -572895,6 +573454,14 @@ MonoBehaviour:
   detailVineCoverage: 0.22
   detailVineClustering: 0.75
   detailSeed: 2417
+  interiorFishTankObjects:
+  - {fileID: 8502678750850150784, guid: a3f07b49d2c35ce479ed320fb84e7a77, type: 3}
+  - {fileID: 2041711198150659197, guid: 931ff5a78d3719f4592f8a07a14fbdfb, type: 3}
+  - {fileID: 917754319213194040, guid: 146570e471627284d8567df61dbf833b, type: 3}
+  - {fileID: 2471758233759727512, guid: 0efc7d5b36d88bd4e8057330d28f3f66, type: 3}
+  - {fileID: 7458333225268452346, guid: b9e1f1d20d684c04992f4dfef373b276, type: 3}
+  - {fileID: 1092286298347075012, guid: 48628484c9ace7640a0df5f9c481ec07, type: 3}
+  fishTankFloors: 00000000
   radius: 96
   pillarAngle: 1.25
   tileAngle: 2

@@ -237,19 +237,30 @@ namespace TowerOfBabel.Resources.Tests
         }
 
         [UnityTest]
-        public IEnumerator FloorStageBuilds_BuildStructureThenDetailOfTheNextFloor()
+        public IEnumerator FloorStageBuilds_BuildStructureThenDetailThenInteriorOfTheNextFloor()
         {
             var chunks = UnityEngine.Object.FindFirstObjectByType<ChunkManager>();
             int floor = chunks.ActiveConstructionFloor.Value;
+            bool hasInterior = !chunks.IsPhaseComplete(floor, TowerOfBabel.World.Tower.TowerConstructionPhase.Interior);
             menu.Show(); menu.SelectCategory("Construction");
             menu.ActionButtons["Instantly build floor detail"].onClick.Invoke();
             yield return Wait(() => menu.StatusText.Contains("structure first"), "Detail did not ask for the structure first");
             Assert.That(chunks.IsStructureComplete(floor), Is.False);
+            menu.ActionButtons["Instantly build floor interior"].onClick.Invoke();
+            yield return Wait(() => menu.StatusText.Contains("structure and detail first"), "Interior did not ask for the structure and detail first");
             menu.ActionButtons["Instantly build floor structure"].onClick.Invoke();
             yield return Wait(() => chunks.IsStructureComplete(floor), "Structure stage did not complete");
             Assert.That(chunks.IsFloorComplete(floor), Is.False, "Structure must leave the detail unbuilt");
             menu.ActionButtons["Instantly build floor detail"].onClick.Invoke();
-            yield return Wait(() => chunks.IsFloorComplete(floor), "Detail stage did not complete the floor");
+            yield return Wait(() => chunks.IsPhaseComplete(floor, TowerOfBabel.World.Tower.TowerConstructionPhase.Detail), "Detail stage did not complete");
+            // The first floor is furnished with fish tanks; floors without an interior complete with their detail.
+            if (hasInterior)
+            {
+                Assert.That(chunks.IsFloorComplete(floor), Is.False, "Detail must leave the interior unbuilt");
+                Assert.That(chunks.GetFloorPhase(floor), Is.EqualTo(TowerOfBabel.World.Tower.TowerConstructionPhase.Interior));
+                menu.ActionButtons["Instantly build floor interior"].onClick.Invoke();
+            }
+            yield return Wait(() => chunks.IsFloorComplete(floor), "The last stage did not complete the floor");
             Assert.That(chunks.ActiveConstructionFloor, Is.EqualTo(floor + 1));
         }
 

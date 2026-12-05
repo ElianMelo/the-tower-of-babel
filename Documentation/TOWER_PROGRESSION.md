@@ -2,7 +2,9 @@
 
 Construction is shared across players. Only the lowest unfinished floor can be built. Every cached asset on that floor must reach stage 10, including floor tiles, stairs, pillars and arches in all of its chunks, before the next unfinished floor unlocks.
 
-## Structure and detail phases
+## Structure, detail and interior phases
+
+Each floor is built in up to three phases, in order: structure, detail, then interior. A phase is released once every earlier phase on that floor is complete. The interior phase was added on 2026-12-04; see [interior phase](#interior-phase) below. The rest of this section describes the first two.
 
 Each floor is built in two phases. **Structure** is the floor tiles, stairs, pillars and arches. **Detail** sits on top of the structure to make it denser. The detail is buildable vines, which replaced the first placeholder detail bushes on 2026-10-31. There are twelve shapes (`TowerAssetType.Vine0`–`Vine11`): some climb from the pillar onto the arches, some stay on the pillar, and some cover only the arch. The outside and inside face of each pillar are separate building blocks.
 
@@ -12,6 +14,15 @@ Each floor is built in two phases. **Structure** is the floor tiles, stairs, pil
 - `ChunkManager.GetFloorPhase`, `IsStructureComplete` and `IsAssetReleased` expose the phase; `DetailReleaseChanged` fires once per release or withdrawal. Server build validation goes through the same `CanConstructAsset` check.
 
 Since 2026-11-04 the detail also includes the **lava lamps**: every lamp sconce on the pillars is a buildable block (`TowerAssetType.LavaLamp`) costing 1 **Iron Ingot** per stage, and it lights up only once fully built. See [lava lamps](FrutigerAero/Lighting/LAVA_LAMPS.md#building-the-lamps) and the [iron workshop](FrutigerAero/Resources/IRON_WORKSHOP.md).
+
+## Interior phase
+
+The **interior** furnishes a floor once its structure and detail are complete. The first floor's interior is an aquarium hall of 92 floor-to-ceiling **aquaria** in six shapes, mostly long curved walls of water, (`TowerAssetType.FishTankColumn` to `FishTankStadium`), laid out between the glass river's rings and spokes. Each tank takes ten steps: steps 1-5 build the tank and steps 6-10 stock it with fish. See [fish tanks](FrutigerAero/Interior/FISH_TANKS.md).
+
+- Tanks are hidden and cannot be built until the floor's structure and detail both reach stage 10. Rolling back either phase withdraws the interior again, near and distant; rolling back the detail leaves the detail itself buildable.
+- The floor counts as complete, and the next floor unlocks, only after the interior also reaches stage 10. Floors without interior assets complete after their detail, as before.
+- `ChunkManager.IsPhaseComplete`, `IsPhaseReleased` and `GetFloorPhase` cover all three phases; `InteriorReleaseChanged` fires once per interior release or withdrawal, beside `DetailReleaseChanged`. Server build validation still goes through `CanConstructAsset`.
+- F3 has **Instantly build floor interior** beside the structure and detail cheats.
 
 Each vine costs 1 **Living Grass** per stage, the processed material grown from gathered Grass. See [vines](FrutigerAero/Foliage/VINES.md) for the shapes, placement and growth, and [grass and living grass](FrutigerAero/Resources/GRASS_WORKSHOP.md) for the resource chain.
 
@@ -28,6 +39,8 @@ The scan radius is configurable on `PlayerInteractionRaycaster`. Scans inspect m
 Exterior bushes appear only after their own floor is fully built: every construction asset on that floor must reach stage 10, and the floor must be unlocked. Bush rendering reads the current construction data every frame, so completion reveals the plants immediately and rollback hides them again. Placement, wind and distance culling are unchanged.
 
 ## Verification
+
+Interior phase (2026-12-04, aquaria reworked 2026-12-05): `FishTankInteriorEditModeTests` (13) pass, as do the related `DetailPhaseEditModeTests` (11), `ChunkManagerEditModeTests` (20), `TowerProgressionEditModeTests` (6), `CheatAndTerrainEditModeTests` (11), `TowerLavaLampEditModeTests` (20), `IronWorkshopEditModeTests` (8), `FloorListenerRegistryEditModeTests` (1), `TowerTileVisibilityEditModeTests` (6), `FarResidentInstancingEditModeTests` (16) and `FarGpuCullingEditModeTests` (17). PlayMode results are in [fish tanks](FrutigerAero/Interior/FISH_TANKS.md#verification).
 
 Detail vines (revised 2026-11-01): `DetailPhaseEditModeTests` (11), `VineGrowthEditModeTests` (7) and `GrassWorkshopEditModeTests` (6) all pass. The project's EditMode assembly runs 222 of 232 green; the 10 failures are the same pre-existing ones listed below.
 

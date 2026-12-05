@@ -114,8 +114,8 @@ namespace TowerOfBabel.World.Chunks
             CreateTypePool(TowerAssetType.Pillar);
             CreateTypePool(TowerAssetType.Arch);
             if (prefabs.GetPrefab(TowerAssetType.GlassWaterFloor) != null) CreateTypePool(TowerAssetType.GlassWaterFloor);
-            foreach (TowerAssetType detail in TowerAssetTypeExtensions.DetailTypes)
-                if (prefabs.GetPrefab(detail) != null) CreateTypePool(detail);
+            foreach (TowerAssetType gated in TowerAssetTypeExtensions.GatedTypes)
+                if (prefabs.GetPrefab(gated) != null) CreateTypePool(gated);
         }
 
         public void BeginUpdate()
