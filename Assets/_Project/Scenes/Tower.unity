@@ -1299,7 +1299,7 @@ Light:
   serializedVersion: 12
   m_Type: 1
   m_Color: {r: 1, g: 0.97, b: 0.88, a: 1}
-  m_Intensity: 2.3366354
+  m_Intensity: 2.3035827
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1411,7 +1411,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.LensFlareComponentSRP
   m_LensFlareData: {fileID: 11400000, guid: 15d76ef70c24ef242aedec97efdbb43c, type: 2}
   version: 0
-  intensity: 0.82755834
+  intensity: 0.81585217
   maxAttenuationDistance: 100
   maxAttenuationScale: 100
   distanceAttenuationCurve:
@@ -53313,14 +53313,14 @@ MonoBehaviour:
     - localIndex: 133
       assetType: 9
       position: {x: -86.51356, y: 12, z: 24.80734}
-      rotation: {x: 0, y: 0.7986355, z: 0, w: 0.60181516}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: -0.60181516, z: -0, w: 0.7986355}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 134
       assetType: 9
       position: {x: -86.51356, y: 12, z: 24.80734}
-      rotation: {x: 0, y: -0.60181516, z: -0, w: 0.7986355}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.7986355, z: 0, w: 0.60181516}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 135
       assetType: 11
@@ -89012,13 +89012,13 @@ MonoBehaviour:
     - localIndex: 97
       assetType: 12
       position: {x: 75.193924, y: 18, z: -49.455776}
-      rotation: {x: 0, y: 0.88020134, z: 0, w: 0.47460055}
+      rotation: {x: 0, y: -0.47460055, z: -0, w: 0.88020134}
       scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 98
       assetType: 12
       position: {x: 75.193924, y: 18, z: -49.455776}
-      rotation: {x: 0, y: -0.47460055, z: -0, w: 0.88020134}
+      rotation: {x: 0, y: 0.88020134, z: 0, w: 0.47460055}
       scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 99
@@ -155118,14 +155118,14 @@ MonoBehaviour:
     - localIndex: 103
       assetType: 10
       position: {x: -20.727633, y: 42, z: -81.40249}
-      rotation: {x: 0, y: 0.99223924, z: 0, w: -0.12434379}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.12434379, z: 0, w: 0.99223924}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 104
       assetType: 10
       position: {x: -20.727633, y: 42, z: -81.40249}
-      rotation: {x: 0, y: 0.12434379, z: 0, w: 0.99223924}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.99223924, z: 0, w: -0.12434379}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 105
       assetType: 10
@@ -259068,14 +259068,14 @@ MonoBehaviour:
     - localIndex: 92
       assetType: 5
       position: {x: 8.880334, y: 78, z: -74.47241}
-      rotation: {x: 0, y: 0.9982399, z: 0, w: 0.059306614}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: -0.059306614, z: -0, w: 0.9982399}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 93
       assetType: 5
       position: {x: 8.880334, y: 78, z: -74.47241}
-      rotation: {x: 0, y: -0.059306614, z: -0, w: 0.9982399}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.9982399, z: 0, w: 0.059306614}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 94
       assetType: 7
@@ -286040,14 +286040,14 @@ MonoBehaviour:
     - localIndex: 75
       assetType: 5
       position: {x: -28.517727, y: 90, z: -66.11157}
-      rotation: {x: 0, y: 0.9793407, z: 0, w: -0.20221744}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.20221744, z: 0, w: 0.9793407}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 76
       assetType: 5
       position: {x: -28.517727, y: 90, z: -66.11157}
-      rotation: {x: 0, y: 0.20221744, z: 0, w: 0.9793407}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.9793407, z: 0, w: -0.20221744}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 77
       assetType: 7
@@ -321296,14 +321296,14 @@ MonoBehaviour:
     - localIndex: 134
       assetType: 15
       position: {x: 47.096184, y: 102, z: -50.427666}
-      rotation: {x: 0, y: -0.3668544, z: -0, w: 0.93027836}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.93027836, z: 0, w: 0.3668544}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 135
       assetType: 15
       position: {x: 47.096184, y: 102, z: -50.427666}
-      rotation: {x: 0, y: 0.93027836, z: 0, w: 0.3668544}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: -0.3668544, z: -0, w: 0.93027836}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 136
       assetType: 15
@@ -448173,14 +448173,14 @@ MonoBehaviour:
     - localIndex: 139
       assetType: 11
       position: {x: -5.747352, y: 168, z: 50.67512}
-      rotation: {x: 0, y: -0.05643654, z: -0, w: 0.99840623}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.99840623, z: 0, w: 0.05643654}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 140
       assetType: 11
       position: {x: -5.747352, y: 168, z: 50.67512}
-      rotation: {x: 0, y: 0.99840623, z: 0, w: 0.05643654}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: -0.05643654, z: -0, w: 0.99840623}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 141
       assetType: 13
@@ -486796,14 +486796,14 @@ MonoBehaviour:
     - localIndex: 135
       assetType: 11
       position: {x: 21.587105, y: 192, z: -39.484135}
-      rotation: {x: 0, y: -0.24756289, z: -0, w: 0.96887183}
-      scale: {x: 1, y: 1, z: 1}
+      rotation: {x: 0, y: 0.96887183, z: 0, w: 0.24756289}
+      scale: {x: -1, y: 1, z: 1}
       stage: 0
     - localIndex: 136
       assetType: 11
       position: {x: 21.587105, y: 192, z: -39.484135}
-      rotation: {x: 0, y: 0.96887183, z: 0, w: 0.24756289}
-      scale: {x: -1, y: 1, z: 1}
+      rotation: {x: 0, y: -0.24756289, z: -0, w: 0.96887183}
+      scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 137
       assetType: 11
@@ -536064,13 +536064,13 @@ MonoBehaviour:
     - localIndex: 151
       assetType: 7
       position: {x: 17.999998, y: 228, z: 31.176916}
-      rotation: {x: 0, y: 0.9659259, z: -0, w: -0.25881904}
+      rotation: {x: 0, y: 0.25881904, z: 0, w: 0.9659259}
       scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 152
       assetType: 7
       position: {x: 17.999998, y: 228, z: 31.176916}
-      rotation: {x: 0, y: 0.25881904, z: 0, w: 0.9659259}
+      rotation: {x: 0, y: 0.9659259, z: -0, w: -0.25881904}
       scale: {x: 1, y: 1, z: 1}
       stage: 0
     - localIndex: 153
