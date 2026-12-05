@@ -48,7 +48,7 @@ namespace TowerOfBabel.Settings
             new("Move/left", "Move left", "Movement", "Move", "left", "<Keyboard>/a"),
             new("Move/right", "Move right", "Movement", "Move", "right", "<Keyboard>/d"),
             new("Jump", "Jump / fly up", "Movement", "Jump", null, "<Keyboard>/space"),
-            new("Sprint", "Sprint", "Movement", "Sprint", null, "<Keyboard>/leftShift"),
+            new("Sprint", "Run (toggle)", "Movement", "Sprint", null, "<Keyboard>/leftShift"),
             new("Descend", "Fly down (god mode)", "Movement", "Descend", null, "<Keyboard>/leftCtrl"),
             new("Interact", "Interact / build / gather", "Actions", "Interact", null, "<Keyboard>/e"),
             new("Scan", "Scan nearby construction", "Actions", "Scan", null, "<Keyboard>/1"),
@@ -81,7 +81,9 @@ namespace TowerOfBabel.Settings
         public static Vector2 Move { get { Resolve(); return move.ReadValue<Vector2>(); } }
         public static bool JumpPressed => Pressed(ref jump);
         public static bool JumpHeld => Held(ref jump);
+        /// <summary>Held: god-mode fast flight. Pressed: toggles running.</summary>
         public static bool SprintHeld => Held(ref sprint);
+        public static bool SprintPressed => Pressed(ref sprint);
         public static bool DescendHeld => Held(ref descend);
         public static bool InteractPressed => Pressed(ref interact);
         public static bool ScanPressed => Pressed(ref scan);

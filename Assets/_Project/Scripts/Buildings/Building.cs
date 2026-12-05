@@ -13,7 +13,7 @@ namespace TowerOfBabel.Buildings
     [DisallowMultipleComponent]
     [RequireComponent(typeof(MeshFilter))]
     public sealed class Building : MonoBehaviour, IInteractable, IServerAuthoritativeInteractable,
-        IInteractionPresentation, IInteractionResource
+        IInteractionPresentation, IInteractionResource, IInteractionAnimation
     {
         public const int StageCount = ChunkAssetData.CompletedStage + 1;
 
@@ -196,6 +196,28 @@ namespace TowerOfBabel.Buildings
                 return stageMeshes[index];
             return meshFilter != null ? meshFilter.sharedMesh : null;
         }
+
+        /// <summary>
+        /// Top of what is built so far (the current stage mesh), where the next layer goes. Falls back to the
+        /// building's origin while the stage has no geometry.
+        /// </summary>
+        public Vector3 ConstructionWorkPoint
+        {
+            get
+            {
+                ResolveReferences();
+                Mesh mesh = meshFilter != null ? meshFilter.sharedMesh : null;
+                if (mesh == null || mesh.bounds.size.sqrMagnitude < 1e-6f) return transform.position;
+                Bounds bounds = mesh.bounds;
+                Transform space = meshFilter.transform;
+                Vector3 top = space.TransformPoint(bounds.center + Vector3.up * bounds.extents.y);
+                return new Vector3(space.TransformPoint(bounds.center).x, top.y, space.TransformPoint(bounds.center).z);
+            }
+        }
+
+        /// <summary>Hammer at the ground, knee, chest or head depending on how high the work point is.</summary>
+        public PlayerAnimationTrigger SelectInteractionAnimation(Transform actor, Vector3 feet) =>
+            PlayerWorkAnimations.BuildFor(actor, feet, ConstructionWorkPoint);
 
         public void BeginInteraction(GameObject interactor)
         {

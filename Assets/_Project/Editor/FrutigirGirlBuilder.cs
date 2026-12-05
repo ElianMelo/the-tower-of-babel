@@ -21,8 +21,6 @@ public static class FrutigirGirlBuilder
             throw new InvalidOperationException("Use this project's Editor in Edit Mode.");
         System.IO.Directory.CreateDirectory(Generated+"/Meshes");
         System.IO.Directory.CreateDirectory(Generated+"/Materials"); AssetDatabase.Refresh();
-        var idle=CopyClip("Idle",true); var walk=CopyClip("Walk",true); var jump=CopyClip("Jump",false);
-        var controller=BuildController(idle,walk,jump);
         const string legacyPath="Assets/_Project/Prefabs/Player/PlayerVisuals.prefab";
         if(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath)==null)
         {
@@ -89,22 +87,17 @@ public static class FrutigirGirlBuilder
                 skinned.sharedMaterial=renderer.name.StartsWith("NurbsPath")?hair:fabric;
                 skinned.localBounds=new Bounds(new(0,.85f,0),new(2.5f,3f,2.5f)); skinned.updateWhenOffscreen=true;
             }
+            // The humanoid avatar, the animator controller and PlayerVisuals' calibration come from PlayerAnimatorBuilder below.
             var animator=root.GetComponent<Animator>(); if(animator==null) animator=root.AddComponent<Animator>();
-            animator.runtimeAnimatorController=controller; animator.applyRootMotion=false; animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
-            string avatarPath=Generated+"/FrutigirGirlAvatar.asset";
-            var avatar=AvatarBuilder.BuildGenericAvatar(root,"Bip001"); avatar.name="FrutigirGirlAvatar";
-            var oldAvatar=AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath);
-            if(oldAvatar==null) AssetDatabase.CreateAsset(avatar,avatarPath);
-            else { EditorUtility.CopySerialized(avatar,oldAvatar); UnityEngine.Object.DestroyImmediate(avatar); avatar=oldAvatar; }
-            if(!avatar.isValid) throw new InvalidOperationException("FrutigirGirl avatar is invalid.");
-            animator.avatar=avatar;
+            animator.applyRootMotion=false; animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+            animator.avatar=FrutigirGirlHumanoid.BuildAvatar(root);
             var visuals=root.GetComponent<PlayerVisuals>(); if(visuals==null) visuals=root.AddComponent<PlayerVisuals>();
             Set(visuals,"animator",animator);
-            idle.SampleAnimation(root,0);
             root.transform.localPosition=new(0,-1.09f,0); root.transform.localRotation=Quaternion.identity; root.transform.localScale=Vector3.one*1.2f;
             PrefabUtility.SaveAsPrefabAsset(root,PrefabPath);
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
+        PlayerAnimatorBuilder.BuildAll();
         foreach(string path in new[]{"Assets/_Project/Prefabs/Player/Player.prefab","Assets/_Project/Prefabs/Player/RemotePlayer.prefab"})
         {
             var player=PrefabUtility.LoadPrefabContents(path);
@@ -127,56 +120,12 @@ public static class FrutigirGirlBuilder
             PrefabUtility.RecordPrefabInstancePropertyModifications(visual.gameObject);
         }
     }
-    private static void RestoreBindPose(SkinnedMeshRenderer renderer)
+    public static void RestoreBindPose(SkinnedMeshRenderer renderer)
     {
         var matrices=new Dictionary<Transform,Matrix4x4>();
         for(int i=0;i<renderer.bones.Length;i++) matrices[renderer.bones[i]]=renderer.transform.localToWorldMatrix*renderer.sharedMesh.bindposes[i].inverse;
         foreach(var bone in renderer.bones.OrderBy(b=>AnimationUtility.CalculateTransformPath(b,renderer.transform.root).Count(c=>c=='/')))
         { var matrix=matrices[bone]; bone.SetPositionAndRotation(matrix.GetColumn(3),matrix.rotation); bone.localScale=Vector3.one; }
-    }
-    private static AnimationClip CopyClip(string name,bool loop)
-    {
-        var source=AssetDatabase.LoadAllAssetsAtPath(Source+"/Frutigirl@"+name+".fbx").OfType<AnimationClip>().First(c=>!c.name.StartsWith("__preview"));
-        string path=Generated+"/"+name+".anim";
-        var clip=AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
-        if(clip==null) { clip=UnityEngine.Object.Instantiate(source); AssetDatabase.CreateAsset(clip,path); }
-        else EditorUtility.CopySerialized(source,clip);
-        clip.name=name;
-        var settings=AnimationUtility.GetAnimationClipSettings(clip); settings.loopTime=loop; AnimationUtility.SetAnimationClipSettings(clip,settings); EditorUtility.SetDirty(clip);
-        return clip;
-    }
-    private static AnimatorController BuildController(AnimationClip idle,AnimationClip walk,AnimationClip jump)
-    {
-        var controller=AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
-        if(controller==null) controller=AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
-        var stateMachine=controller.layers[0].stateMachine;
-        foreach(var transition in stateMachine.anyStateTransitions) stateMachine.RemoveAnyStateTransition(transition);
-        foreach(var state in stateMachine.states) stateMachine.RemoveState(state.state);
-        controller.parameters=Array.Empty<AnimatorControllerParameter>();
-        controller.AddParameter("Walking",AnimatorControllerParameterType.Bool); controller.AddParameter("Running",AnimatorControllerParameterType.Bool);
-        var idleState=stateMachine.AddState("Idle"); idleState.motion=idle; stateMachine.defaultState=idleState;
-        var walking=stateMachine.AddState("Walk"); walking.motion=walk;
-        var running=stateMachine.AddState("Run"); running.motion=walk; running.speed=1.5f;
-        Transition(idleState,walking,"Walking",true); Transition(idleState,running,"Running",true);
-        Transition(walking,running,"Running",true); Transition(running,walking,"Walking",true);
-        foreach(var state in new[]{walking,running})
-        { var back=Transition(state,idleState,"Walking",false); back.AddCondition(AnimatorConditionMode.IfNot,0,"Running"); }
-        controller.AddParameter("CancelAnimation",AnimatorControllerParameterType.Trigger);
-        var cancel=stateMachine.AddAnyStateTransition(idleState); cancel.hasExitTime=false; cancel.duration=.05f;
-        cancel.AddCondition(AnimatorConditionMode.If,0,"CancelAnimation"); cancel.canTransitionToSelf=true;
-        foreach(string trigger in new[]{"Jump","Dancing","HipHopOne","HipHopTwo","HipHopThree","RumbaDance","SillyDancing","Golf","Digging"})
-        {
-            controller.AddParameter(trigger,AnimatorControllerParameterType.Trigger);
-            var state=stateMachine.AddState(trigger); state.motion=trigger=="Digging"?idle:jump;
-            var transition=stateMachine.AddAnyStateTransition(state); transition.hasExitTime=false; transition.duration=.08f; transition.canTransitionToSelf=false;
-            transition.AddCondition(AnimatorConditionMode.If,0,trigger);
-            if(trigger!="Digging") { var exit=state.AddTransition(idleState); exit.hasExitTime=true; exit.exitTime=1; exit.duration=.1f; }
-        }
-        EditorUtility.SetDirty(controller); return controller;
-    }
-    private static AnimatorStateTransition Transition(AnimatorState from,AnimatorState to,string parameter,bool value)
-    {
-        var t=from.AddTransition(to); t.hasExitTime=false; t.duration=.12f; t.AddCondition(value?AnimatorConditionMode.If:AnimatorConditionMode.IfNot,0,parameter); return t;
     }
     private static Material CharacterMaterial(string name,Texture2D texture,Color tint)
     {

@@ -246,8 +246,10 @@ namespace TowerOfBabel.Resources.Interaction
             if (activeInteraction != null || currentInteractable == null || !currentInteractable.CanInteract)
                 return false;
 
-            bool gatheringAnimation = currentInteractable is IInteractionAnimation animation && animation.UsesGatheringAnimation;
-            if (playerStateMachine == null || !playerStateMachine.BeginInteraction(gatheringAnimation))
+            PlayerAnimationTrigger workAnimation = currentInteractable is IInteractionAnimation animation
+                ? animation.SelectInteractionAnimation(transform, PlayerWorkAnimations.FeetOf(transform))
+                : PlayerAnimationTrigger.None;
+            if (playerStateMachine == null || !playerStateMachine.BeginInteraction(workAnimation))
                 return false;
 
             activeInteraction = currentInteractable;

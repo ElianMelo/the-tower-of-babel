@@ -283,6 +283,24 @@ namespace TowerOfBabel.Resources.Tests
         }
 
         [UnityTest]
+        public IEnumerator SprintKey_TogglesRunningOnAndOffWithoutHolding()
+        {
+            var player = UnityEngine.Object.FindFirstObjectByType<PlayerController>();
+            menu.Hide();
+            previousKeyboard = Keyboard.current; keyboard = InputSystem.AddDevice<Keyboard>();
+            Assert.That(player.IsRunToggled, Is.False, "Walking is the default.");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftShift)); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null; yield return null;
+            Assert.That(player.IsRunToggled, Is.True, "One tap starts running.");
+            Assert.That(TowerOfBabel.Settings.GameInput.SprintHeld, Is.False);
+            yield return null;
+            Assert.That(player.IsRunToggled, Is.True, "Running stays on after the key is released.");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftShift)); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            Assert.That(player.IsRunToggled, Is.False, "A second tap walks again.");
+        }
+
+        [UnityTest]
         public IEnumerator InstantBuildToggle_OnlyBuildsOnInteractionCompletesAllStagesAndChargesNothing()
         {
             var chunks = UnityEngine.Object.FindFirstObjectByType<ChunkManager>();

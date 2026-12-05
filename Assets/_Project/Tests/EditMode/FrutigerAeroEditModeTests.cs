@@ -148,7 +148,7 @@ namespace TowerOfBabel.Resources.Tests
         }
 
         [Test]
-        public void CharacterUsesNewRigForLocalAndRemoteAndEveryDanceUsesJump()
+        public void CharacterUsesNewRigAndHumanoidPackClipsForLocalAndRemote()
         {
             const string visualPath="Assets/_Project/Prefabs/Player/FrutigirGirl.prefab";
             foreach(string path in new[]{visualPath,"Assets/_Project/Prefabs/Player/Player.prefab","Assets/_Project/Prefabs/Player/RemotePlayer.prefab"})
@@ -162,10 +162,12 @@ namespace TowerOfBabel.Resources.Tests
                 foreach(var skin in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 { Assert.That(skin.sharedMesh.boneWeights.Length,Is.EqualTo(skin.sharedMesh.vertexCount),skin.name); Assert.That(skin.bones.All(b=>b!=null),Is.True); }
             }
+            // Every animation comes from the humanoid pack; the old generic Idle/Walk/Jump/Sit clips are gone.
             var controller=AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/_Project/Models/FrutigirGirl/Generated/FrutigirGirl.controller");
-            var jump=AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/_Project/Models/FrutigirGirl/Generated/Jump.anim");
-            foreach(string dance in new[]{"Dancing","HipHopOne","HipHopTwo","HipHopThree","RumbaDance","SillyDancing"})
-                Assert.That(controller.layers[0].stateMachine.states.Single(s=>s.state.name==dance).state.motion,Is.EqualTo(jump),dance);
+            Assert.That(controller.animationClips.Length,Is.GreaterThan(40));
+            Assert.That(controller.animationClips.Select(AssetDatabase.GetAssetPath),Has.All.StartsWith("Assets/Kevin Iglesias/Human Animations/Animations/Female/"));
+            foreach(string old in new[]{"Idle","Walk","Jump","Sit"})
+                Assert.That(AssetDatabase.LoadAssetAtPath<AnimationClip>($"Assets/_Project/Models/FrutigirGirl/Generated/{old}.anim"),Is.Null,old);
             Assert.That(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Player/PlayerVisuals.prefab"),Is.Null);
         }
 

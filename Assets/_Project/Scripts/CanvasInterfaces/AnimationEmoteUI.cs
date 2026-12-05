@@ -6,27 +6,8 @@ namespace TowerOfBabel
 {
     public class AnimationEmoteUI : MonoBehaviour
     {
-        private readonly struct EmoteOption
-        {
-            public readonly string Label;
-            public readonly PlayerAnimationTrigger Trigger;
-
-            public EmoteOption(string label, PlayerAnimationTrigger trigger)
-            {
-                Label = label;
-                Trigger = trigger;
-            }
-        }
-
-        private static readonly EmoteOption[] EmoteOptions =
-        {
-            new("Dance", PlayerAnimationTrigger.Dancing),
-            new("Hip Hop 1", PlayerAnimationTrigger.HipHopOne),
-            new("Hip Hop 2", PlayerAnimationTrigger.HipHopTwo),
-            new("Hip Hop 3", PlayerAnimationTrigger.HipHopThree),
-            new("Rumba", PlayerAnimationTrigger.RumbaDance),
-            new("Silly Dance", PlayerAnimationTrigger.SillyDancing)
-        };
+        /// <summary>The wheel lists every dance in <see cref="PlayerDances.All"/>, clockwise from the top.</summary>
+        private static IReadOnlyList<PlayerDances.Dance> EmoteOptions => PlayerDances.All;
 
         [Header("References")]
         [SerializeField] private GameObject visuals;
@@ -168,12 +149,12 @@ namespace TowerOfBabel
 
             options.Clear();
 
-            for (int i = 0; i < EmoteOptions.Length; i++)
+            for (int i = 0; i < EmoteOptions.Count; i++)
             {
-                EmoteOption definition = EmoteOptions[i];
+                PlayerDances.Dance definition = EmoteOptions[i];
                 OptionButton option = Instantiate(optionPrefab, optionsContainer != null ? optionsContainer : visuals.transform);
                 option.name = $"EmoteOption_{definition.Trigger}";
-                option.Configure(definition.Label, () => SelectEmote(definition.Trigger));
+                option.Configure(definition.Name, () => SelectEmote(definition.Trigger));
                 options.Add(option);
             }
 
@@ -182,8 +163,8 @@ namespace TowerOfBabel
 
         private void LayoutOptions()
         {
-            float angleStep = 360f / EmoteOptions.Length;
-            for (int i = 0; i < EmoteOptions.Length; i++)
+            float angleStep = 360f / EmoteOptions.Count;
+            for (int i = 0; i < EmoteOptions.Count; i++)
             {
                 if (options[i].transform is not RectTransform rectTransform)
                     continue;

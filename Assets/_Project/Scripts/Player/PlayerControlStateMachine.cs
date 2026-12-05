@@ -21,7 +21,7 @@ public sealed class PlayerControlStateMachine : MonoBehaviour
 
     private bool connected;
     private bool interacting;
-    private bool useGatheringAnimation;
+    private PlayerAnimationTrigger workAnimation;
     private bool modalInputLocked;
     private bool seated;
 
@@ -63,18 +63,25 @@ public sealed class PlayerControlStateMachine : MonoBehaviour
         EvaluateState();
     }
 
-    public bool BeginGathering() => BeginInteraction(true);
+    public bool BeginGathering() => BeginInteraction(PlayerAnimationTrigger.GatherChest);
 
-    public bool BeginInteraction(bool playGatheringAnimation = false)
+    public bool BeginInteraction(bool playGatheringAnimation = false) =>
+        BeginInteraction(playGatheringAnimation ? PlayerAnimationTrigger.GatherChest : PlayerAnimationTrigger.None);
+
+    /// <summary>Starts a timed action and plays <paramref name="animation"/> (a work animation, or None) on the avatar.</summary>
+    public bool BeginInteraction(PlayerAnimationTrigger animation)
     {
         if (!connected || interacting || modalInputLocked || seated)
             return false;
 
         interacting = true;
-        useGatheringAnimation = playGatheringAnimation;
+        workAnimation = PlayerAnimationTriggers.IsWork(animation) ? animation : PlayerAnimationTrigger.None;
         EvaluateState();
         return true;
     }
+
+    /// <summary>The work animation of the current (or last) interaction.</summary>
+    public PlayerAnimationTrigger WorkAnimation => workAnimation;
 
     public void EndGathering() => EndInteraction();
 
@@ -122,8 +129,8 @@ public sealed class PlayerControlStateMachine : MonoBehaviour
         CurrentState = state;
         ApplyControlLocks();
 
-        if (state == PlayerControlState.Interacting && useGatheringAnimation)
-            playerVisuals?.PlayDigging();
+        if (state == PlayerControlState.Interacting && workAnimation != PlayerAnimationTrigger.None)
+            playerVisuals?.PlayWork(workAnimation);
         else if (previousState == PlayerControlState.Interacting && state != PlayerControlState.Seated)
             // Sitting down hands over to the sitting pose; cancelling would blend through the idle first.
             playerVisuals?.CancelAnimation();

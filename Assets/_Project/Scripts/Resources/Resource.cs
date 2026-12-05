@@ -33,7 +33,9 @@ namespace TowerOfBabel.Resources
         }
 
         public string ObjectName => gameObject.name;
-        public bool UsesGatheringAnimation => true;
+        /// <summary>Kneel, squat, pick or reach up depending on how high the node is; mirrored for nodes on the left.</summary>
+        public PlayerAnimationTrigger SelectInteractionAnimation(Transform actor, Vector3 feet) =>
+            PlayerWorkAnimations.GatherFor(actor, feet, FeedbackPosition);
         public string DetailText => definition != null ? definition.DisplayName : "Undefined Resource";
         public Color DetailColor => isCoolingDown ? CooldownColor : AvailableColor;
         public string PromptText => CanInteract ? "Press 'E'" : "Unavailable";

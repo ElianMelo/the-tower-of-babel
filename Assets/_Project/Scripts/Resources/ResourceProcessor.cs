@@ -8,7 +8,7 @@ using UnityEngine;
 namespace TowerOfBabel.Resources
 {
     [DisallowMultipleComponent]
-    public sealed class ResourceProcessor : MonoBehaviour, IInteractable, IServerAuthoritativeInteractable, IServerInteractionCompletion, IInteractionResource
+    public sealed class ResourceProcessor : MonoBehaviour, IInteractable, IServerAuthoritativeInteractable, IServerInteractionCompletion, IInteractionResource, IInteractionAnimation
     {
         [Header("Recipe")]
         [SerializeField] private ResourceDefinition sourceResource;
@@ -60,6 +60,9 @@ namespace TowerOfBabel.Resources
             && NetworkResourceService.Instance.CanExchangeLocal(sourceResource.ResourceType, EffectiveSourceAmount,
                 targetResource.ResourceType, EffectiveTargetAmount);
 
+        /// <summary>Each machine has its own motion: pounding, tending the furnace, pushing the mill bar, and so on.</summary>
+        public PlayerAnimationTrigger SelectInteractionAnimation(Transform actor, Vector3 feet) =>
+            PlayerWorkAnimations.Process(Machine != null ? Machine.Process : ProcessorMachineAnimation.ProcessKind.Crush);
         public void BeginInteraction(GameObject interactor) => Machine?.BeginWork();
         public void UpdateInteraction(float normalizedProgress) => Machine?.SetProgress(normalizedProgress);
         public void CancelInteraction() => Machine?.StopWork();

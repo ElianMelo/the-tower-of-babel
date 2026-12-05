@@ -18,9 +18,14 @@ namespace TowerOfBabel.Resources.Interaction
         void CompleteInteraction(GameObject interactor);
     }
 
+    /// <summary>Interactables that animate the player while they work on them.</summary>
     public interface IInteractionAnimation
     {
-        bool UsesGatheringAnimation { get; }
+        /// <summary>
+        /// The work animation for <paramref name="actor"/> (the player root) whose feet are at <paramref name="feet"/>,
+        /// chosen from where this target is, or <see cref="PlayerAnimationTrigger.None"/> for no animation.
+        /// </summary>
+        PlayerAnimationTrigger SelectInteractionAnimation(Transform actor, Vector3 feet);
     }
 
     /// <summary>The resource shown alongside a gather, recipe, or construction prompt.</summary>

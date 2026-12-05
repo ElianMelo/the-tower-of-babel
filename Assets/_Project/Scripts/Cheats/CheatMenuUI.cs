@@ -590,7 +590,7 @@ namespace TowerOfBabel.Cheats
             foreach (PlayerAnimationTrigger trigger in Enum.GetValues(typeof(PlayerAnimationTrigger)))
             {
                 var action = trigger; if (action == PlayerAnimationTrigger.None) continue;
-                Action("Animations", "Play " + action, "Play this action on the local character", () => { ResolvePlayer(); var v = player != null ? player.GetComponentInChildren<PlayerVisuals>() : null; if (v == null) return; if (action == PlayerAnimationTrigger.Jump) v.PlayJump(); else if (action == PlayerAnimationTrigger.Digging) v.PlayDigging(); else if (action == PlayerAnimationTrigger.Golf) v.PlayGolf(); else if (action == PlayerAnimationTrigger.CancelAnimation) v.CancelAnimation(); else v.PlayEmote(action); }, "Play");
+                Action("Animations", "Play " + action, "Play this action on the local character", () => { ResolvePlayer(); var v = player != null ? player.GetComponentInChildren<PlayerVisuals>() : null; if (v == null) return; if (action == PlayerAnimationTrigger.Jump) v.PlayJump(); else if (action == PlayerAnimationTrigger.CancelAnimation) v.CancelAnimation(); else if (PlayerAnimationTriggers.IsWork(action)) v.PlayWork(action); else v.PlayEmote(action); }, "Play");
             }
             if (rows.Count == 0) Row("No matching actions", "Try another search or category.");
             UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(content); if (scroll != null) scroll.verticalNormalizedPosition = 1;

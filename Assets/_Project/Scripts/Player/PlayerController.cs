@@ -14,9 +14,14 @@ public class PlayerController : MonoBehaviour, IPlayerControlLock
     [SerializeField] private PlayerVisuals playerVisuals;
 
     [Header("Movement")]
-    [SerializeField] private float walkSpeed = 5f;
-    [SerializeField] private float sprintSpeed = 8f;
-    [SerializeField] private float crouchSpeed = 2.5f;
+    // Both speeds are the natural pace of the clips they play, so nothing looks sped up and the feet do not slide.
+    // PlayerAnimatorBuilder writes the measured values into the player prefab.
+    [Tooltip("Regular movement (m/s): the run clips' natural pace.")]
+    [SerializeField] private float walkSpeed = 4.32f;
+    [Tooltip("Forward movement while running is toggled on with Sprint (Shift) (m/s): the sprint clips' natural pace. " +
+             "Strafing and backing up stay at the regular speed, which the side and back run clips cover.")]
+    [SerializeField] private float sprintSpeed = 6.47f;
+    [SerializeField] private float crouchSpeed = 1.2f;
     [SerializeField] private float acceleration = 12f;
     [SerializeField] private float airControlMultiplier = 0.5f;
 
@@ -65,6 +70,11 @@ public class PlayerController : MonoBehaviour, IPlayerControlLock
     private float jumpBufferCounter;
     private bool controlsLocked;
     private bool isSprinting;
+    private bool runToggled;
+
+    /// <summary>Running is a toggle: each Sprint (Shift) press switches between walking and running.</summary>
+    public bool IsRunToggled => runToggled;
+    public void ToggleRun() => runToggled = !runToggled;
     private float Stat(CheatStat stat) => NetworkUpgradeService.Instance != null ? NetworkUpgradeService.Instance.GetLocalCheatStat(stat) : CheatProfile.Default(stat);
     private int EffectiveExtraJumps => extraJumps + (int)Stat(CheatStat.ExtraJumps);
 
@@ -177,13 +187,18 @@ public class PlayerController : MonoBehaviour, IPlayerControlLock
         if (inputDirection.sqrMagnitude > 1f)
             inputDirection.Normalize();
 
+        if (GameInput.SprintPressed)
+            ToggleRun();
+
         float targetSpeed = walkSpeed * Stat(CheatStat.WalkSpeed);
         isSprinting = false;
         if (isCrouching)
             targetSpeed = crouchSpeed * Stat(CheatStat.CrouchSpeed);
-        else if (GameInput.SprintHeld && inputZ > 0f)
+        else if (runToggled)
         {
-            targetSpeed = sprintSpeed * Stat(CheatStat.SprintSpeed);
+            // The sprint clips only face forward, so only the forward share of the input speeds up.
+            float forward = inputDirection.sqrMagnitude > 1e-4f ? Mathf.Clamp01(inputZ / new Vector2(inputX, inputZ).magnitude) : 1f;
+            targetSpeed = Mathf.Lerp(targetSpeed, sprintSpeed * Stat(CheatStat.SprintSpeed), forward);
             isSprinting = true;
         }
 

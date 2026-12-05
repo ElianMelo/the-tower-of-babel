@@ -25,7 +25,6 @@ namespace TowerOfBabel.World.Tests
         private const string PrefabPath = "Assets/_Project/Prefabs/Buildings/Interior_Bench.prefab";
         private const string PlayerPrefabPath = "Assets/_Project/Prefabs/Player/Player.prefab";
         private const string AvatarPrefabPath = "Assets/_Project/Prefabs/Player/FrutigirGirl.prefab";
-        private const string SitClipPath = "Assets/_Project/Models/FrutigirGirl/Generated/Sit.anim";
         private const string ControllerPath = "Assets/_Project/Models/FrutigirGirl/Generated/FrutigirGirl.controller";
         private const string ScenePath = "Assets/_Project/Scenes/Tower.unity";
         // Mirrors BenchAuthoring (an Editor assembly the tests cannot reference) and build_bench.py.
@@ -275,50 +274,87 @@ namespace TowerOfBabel.World.Tests
             Assert.That((byte)PlayerAnimationState.Sit, Is.EqualTo(9), "Appended to the replicated states.");
         }
 
+        /// <summary>Poses a humanoid avatar with <paramref name="clip"/> (SampleAnimation ignores muscle curves).</summary>
+        private static void SampleHumanoid(Animator animator, AnimationClip clip, float time)
+        {
+            var graph = UnityEngine.Playables.PlayableGraph.Create("SitTest");
+            try
+            {
+                graph.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.Manual);
+                var output = UnityEngine.Animations.AnimationPlayableOutput.Create(graph, "Pose", animator);
+                var playable = UnityEngine.Animations.AnimationClipPlayable.Create(graph, clip);
+                playable.SetApplyFootIK(true);
+                UnityEngine.Playables.PlayableExtensions.SetTime(playable, time);
+                UnityEngine.Playables.PlayableExtensions.SetTime(playable, time);
+                UnityEngine.Playables.PlayableOutputExtensions.SetSourcePlayable(output, playable);
+                graph.Evaluate();
+            }
+            finally { graph.Destroy(); }
+        }
+
+        private static AnimatorState SitState =>
+            AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath).layers[0].stateMachine.states.Select(s => s.state).Single(s => s.name == "Sit");
+
         [Test]
         public void SitClip_SeatsTheAvatarOnTheCushionWithFeetOnTheDeck()
         {
-            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(SitClipPath);
-            Assert.That(clip, Is.Not.Null);
-            Assert.That(AnimationUtility.GetAnimationClipSettings(clip).loopTime, Is.True);
+            var clip = (AnimationClip)SitState.motion;
+            Assert.That(clip.isLooping, Is.True);
+            Assert.That(AssetDatabase.GetAssetPath(clip), Does.Contain("Misc/Sit/"), "The pack's seated clip.");
             previewScene = EditorSceneManager.NewPreviewScene();
             var avatar = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(AvatarPrefabPath), previewScene);
             made.Add(avatar);
-            Transform Bone(string n) => avatar.GetComponentsInChildren<Transform>(true).First(t => t.name == n);
-            // Placed as PlayerSeating places it: the player root on the seat anchor, the avatar 1.09 m below.
-            avatar.transform.SetPositionAndRotation(new Vector3(0, SeatedRootHeight, -.05f) - Vector3.up * SeatedRootHeight, Quaternion.identity);
+            var animator = avatar.GetComponent<Animator>();
+            animator.runtimeAnimatorController = null;
+            animator.Rebind();
+            Vector3 Bone(HumanBodyBones b) => animator.GetBoneTransform(b).position;
+            // Placed as PlayerSeating places it: the player root on the seat anchor, the avatar 1.09 m below and pushed
+            // back by PlayerVisuals' seated offset so the hips rest on the cushion.
+            var seat = new Vector3(0, SeatedRootHeight, -.05f);
+            Vector3 offset = avatar.GetComponent<PlayerVisuals>().SeatedOffset;
+            avatar.transform.SetPositionAndRotation(seat - Vector3.up * SeatedRootHeight + offset, Quaternion.identity);
             foreach (float time in new[] { 0f, clip.length * .5f })
             {
-                clip.SampleAnimation(avatar, time);
-                float hips = (Bone("Bip001 L Thigh").position.y + Bone("Bip001 R Thigh").position.y) / 2;
+                SampleHumanoid(animator, clip, time);
+                float hips = (Bone(HumanBodyBones.LeftUpperLeg).y + Bone(HumanBodyBones.RightUpperLeg).y) / 2;
                 Assert.That(hips, Is.InRange(SeatTop + .05f, SeatTop + .14f), "The hips rest on the cushion.");
-                foreach (var side in new[] { "L", "R" })
+                Assert.That(Bone(HumanBodyBones.LeftUpperLeg).z, Is.EqualTo(seat.z - .03f).Within(.04f), "Hips over the seat anchor.");
+                foreach (var (knee, foot, hand) in new[]
+                         {
+                             (HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, HumanBodyBones.LeftHand),
+                             (HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, HumanBodyBones.RightHand)
+                         })
                 {
-                    Vector3 knee = Bone($"Bip001 {side} Calf").position, foot = Bone($"Bip001 {side} Foot").position;
-                    Assert.That(knee.z, Is.GreaterThan(SeatFront), "Knees reach past the seat's front edge.");
-                    Assert.That(Mathf.Abs(knee.y - hips), Is.LessThan(.1f), "Thighs lie level on the seat.");
-                    Assert.That(foot.y, Is.InRange(.05f, .2f), "Feet on the deck.");
-                    Assert.That(foot.z, Is.GreaterThan(SeatFront), "Feet in front of the bench, not inside it.");
-                    Assert.That(Bone($"Bip001 {side} Hand").position.y, Is.InRange(hips, hips + .25f), "Hands rest on the thighs.");
+                    Assert.That(Bone(knee).z, Is.GreaterThan(SeatFront), "Knees reach past the seat's front edge.");
+                    Assert.That(Mathf.Abs(Bone(knee).y - hips), Is.LessThan(.1f), "Thighs lie level on the seat.");
+                    Assert.That(Bone(foot).y, Is.InRange(.05f, .2f), "Feet on the deck.");
+                    Assert.That(Bone(foot).z, Is.GreaterThan(SeatFront - .05f), "Feet at the bench's front, not inside it.");
+                    Assert.That(Bone(hand).y, Is.InRange(hips - .05f, hips + .25f), "Hands rest at seat height.");
                 }
-                Assert.That(Bone("Bip001 Head").position.y, Is.InRange(1f, 1.3f), "Seated head height.");
+                Assert.That(Bone(HumanBodyBones.Head).y, Is.InRange(1f, 1.3f), "Seated head height.");
             }
         }
 
         [Test]
-        public void AvatarAnimator_EntersSitFromAnyStateWhileSitting()
+        public void AvatarAnimator_SitsDownFromAnyStateWhileSitting()
         {
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
             Assert.That(controller.parameters.Single(p => p.name == "Sitting").type, Is.EqualTo(AnimatorControllerParameterType.Bool));
+            Assert.That(controller.parameters.Single(p => p.name == "SitDown").type, Is.EqualTo(AnimatorControllerParameterType.Trigger));
             var machine = controller.layers[0].stateMachine;
-            var sit = machine.states.Select(s => s.state).Single(s => s.name == "Sit");
-            Assert.That(sit.motion, Is.SameAs(AssetDatabase.LoadAssetAtPath<AnimationClip>(SitClipPath)));
-            var enter = machine.anyStateTransitions.Single(t => t.destinationState == sit);
-            Assert.That(enter.conditions.Single().mode, Is.EqualTo(AnimatorConditionMode.If));
+            var sit = SitState;
+            var sitDown = machine.states.Select(s => s.state).Single(s => s.name == "SitDown");
+            var enter = machine.anyStateTransitions.Single(t => t.destinationState == sitDown);
+            Assert.That(enter.conditions.Select(c => (c.parameter, c.mode)),
+                Is.EquivalentTo(new[] { ("SitDown", AnimatorConditionMode.If), ("Sitting", AnimatorConditionMode.If) }));
             Assert.That(enter.canTransitionToSelf, Is.False);
-            var leave = sit.transitions.Single();
-            Assert.That(leave.destinationState.name, Is.EqualTo("Idle"));
-            Assert.That(leave.conditions.Single().mode, Is.EqualTo(AnimatorConditionMode.IfNot));
+            Assert.That(sitDown.transitions.Any(t => t.destinationState == sit && t.hasExitTime), Is.True, "Settles into the seated loop.");
+            foreach (var state in new[] { sitDown, sit })
+            {
+                var leave = state.transitions.Single(t => t.destinationState.name == "Idle");
+                Assert.That(leave.conditions.Single().parameter, Is.EqualTo("Sitting"));
+                Assert.That(leave.conditions.Single().mode, Is.EqualTo(AnimatorConditionMode.IfNot));
+            }
             Assert.That(AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath).GetComponent<PlayerSeating>(), Is.Not.Null);
         }
 
