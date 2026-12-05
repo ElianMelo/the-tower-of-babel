@@ -12,10 +12,12 @@ the build step they appear at:
     S0_Blueprint  surveyed footprint ring, ticks and plumb threads up to the ceiling
     S1_Plinth     profiled pearl plinth: chrome toe, cove, fluted body, enamel band, service hatch, feed pipe and valve
     S2_Frame      bolted base and top collars, posts or mullions, the crown and its ceiling flange
-    S3_Aquascape  sand bank, stones, kelp forest with gas floats, coral, a sunken tower ornament, the airstone
+    S3_Aquascape  sand bank, stones, coral, a sunken tower ornament, the airstone
     S4_Gaskets    azure gaskets that seat the glass (the Glass appears with them)
     S5_Fittings   crown lamp lenses, the lamp ring under the crown, the limescale line, the name plaque
-  plus the transparent pieces Glass and Water, which Unity shows per step.
+  plus the transparent pieces Glass and Water, which Unity shows per step; WaterCore, the shell the far tower draws
+  see-through in their place; and KelpAnchors, one marker triangle per kelp plant (foot, stipe top, a tag 2 cm up
+  and 4 cm along X from the foot), from which Unity grows the animated kelp forest of step 3.
 FishTankFish.fbx: five lofted species, each a body (with fins and eyes) and a separate tail (Fish{k}_Body,
 Fish{k}_Tail), built at the origin facing +X, plus the Bubble used by the bubble column. Unity stocks every tank
 with them over steps 6-10.
@@ -532,7 +534,11 @@ def aquascape(floor_pts, sand_z, kelp, stones, rng, water_top=WATER_TOP, kelp_ma
             a = rng.uniform(0, 6.3); d = (.0 if k == 0 else .14 + .05 * k)
             mat = 'Tank_Stone' if k % 2 == 0 else ('Tank_AquaPebble' if k == 3 else 'Tank_Pebble')
             blob(p, (x + math.cos(a) * d, y + math.sin(a) * d, z + r * .35), r, mat, seed=c * 10 + k)
-    # Kelp: a stipe with gas-filled floats, each holding a ruffled blade, ending in a long top blade.
+    # Kelp is grown in Unity (FishTankKelp.cs) as its own animated mesh; this only plants it. Each plant is one
+    # marker triangle in KelpAnchors: its foot on the sand, the top of its stipe (with the plant's lean), and a
+    # tag 2 cm up and 4 cm along X from the foot. The random draws match the old geometry's, so the stones,
+    # coral and the sunken tower stay where they were.
+    anchors = Part('KelpAnchors')
     top = (kelp_max or water_top - .3)
     for k in range(kelp):
         x, y, z = spot(.28)
@@ -547,23 +553,10 @@ def aquascape(floor_pts, sand_z, kelp, stones, rng, water_top=WATER_TOP, kelp_ma
             # Keep the frond inside the glass.
             if spine and not inside(floor_pts, q.x, q.y, .12): q.x, q.y = spine[-1].x, spine[-1].y
             spine.append(q)
-        tube(p, spine, .014, 'Tank_Kelp', segments=6, taper=lambda t: 1 - .55 * t)
-        for i in range(2, len(spine) - 2, 2):
-            q = spine[i]; side = 1 if (i // 2) % 2 else -1
-            a = phase + i * 2.4
-            d = Vector((math.cos(a), math.sin(a), 0))
-            sphere(p, q + d * .03, .026, 'Tank_Bladder', scale=(1, 1, 1.25), u=10, v=6)
-            L = rng.uniform(.38, .62); blade = []; widths = []; sides = []
-            for b in range(7):
-                u = b / 6
-                blade.append(q + d * (.05 + L * u * .55) + Vector((0, 0, L * u * .85 + .02)))
-                widths.append(.11 * math.sin(math.pi * (.15 + .85 * u)) + .012)
-                sides.append(Vector((-d.y, d.x, 0)))
-            ribbon(p, blade, widths, sides, 'Tank_KelpLight' if side > 0 else 'Tank_Kelp', ruffle=.25)
-        q = spine[-1]; d = (spine[-1] - spine[-3]).normalized()
-        blade = [q + d * .45 * (b / 7) + Vector((math.sin(b * .8 + phase) * .03, 0, 0)) for b in range(8)]
-        ribbon(p, blade, [.09 * math.sin(math.pi * (.1 + .9 * b / 7)) + .01 for b in range(8)],
-               [Vector((1, 0, 0))] * 8, 'Tank_KelpLight', ruffle=.3)
+        for i in range(2, len(spine) - 2, 2): rng.uniform(.38, .62)
+        foot = Vector((x, y, z))
+        crown = Vector((spine[-1].x, spine[-1].y, z + height))
+        anchors.face((anchors.bm.verts.new(foot), anchors.bm.verts.new(crown), anchors.bm.verts.new(foot + Vector((.04, 0, .02)))), 'Tank_Kelp')
     # Branching coral and a brain coral.
     x, y, z = spot(.3)
     mat = rng.choice(['Tank_Coral', 'Tank_CoralViolet'])
@@ -598,7 +591,7 @@ def aquascape(floor_pts, sand_z, kelp, stones, rng, water_top=WATER_TOP, kelp_ma
     x, y, z = spot(.25)
     cone(p, (x, y, z - .02), (x, y, z + .035), .05, .045, A, segments=16)
     ring(p, (x, y, z + .02), (0, 0, 1), .05, .008, C, major=20, minor=6)
-    return p
+    return p, anchors
 
 
 def glass_and_water(glass_pts, flute=None):
@@ -607,7 +600,7 @@ def glass_and_water(glass_pts, flute=None):
                          (-GLASS_T, GLASS_BOTTOM, 'Glass'), (0, GLASS_BOTTOM, 'Glass')], flute=flute)
     w = Part('Water')
     sweep(w, offset(glass_pts, -GLASS_T - .003), [(0, GLASS_BOTTOM + .02, 'Water'), (0, WATER_TOP, 'Water')], cap_top='Water')
-    # Far away the tank is drawn as an opaque column of water: a light stand-in for glass, water and aquascape.
+    # Far away this shell is drawn see-through (FishTankFarWater.shader): a light stand-in for glass, water and kelp.
     core = Part('WaterCore')
     coarse = glass_pts[::max(1, len(glass_pts) // 40)]
     sweep(core, offset(coarse, -.004), [(0, GLASS_BOTTOM, 'Tank_WaterCore'), (0, GLASS_TOP, 'Tank_WaterCore')])
@@ -648,13 +641,14 @@ def build_prism_tank(name, glass_pts, flute=None, post_frames=(), post_kind='rou
     sweep(f, glass_pts, top_collar_and_crown_profile())
     bolts_on(f, glass_pts, .255, 5.615, .5, outward_up=-1.2, r=.013, phase=.25)
     parts.append(f)
-    parts.append(aquascape(offset(glass_pts, -GLASS_T - .004), GLASS_BOTTOM + .02, kelp, stones, rng))
+    scape, anchors = aquascape(offset(glass_pts, -GLASS_T - .004), GLASS_BOTTOM + .02, kelp, stones, rng)
+    parts.append(scape)
     gk = Part('S4_Gaskets')
     sweep(gk, glass_pts, GASKET_BASE); sweep(gk, glass_pts, GASKET_TOP)
     parts.append(gk)
     parts.append(lamp_and_fittings(glass_pts, glass_pts, -90, lenses))
     g, w, core = glass_and_water(glass_pts, flute)
-    extra = [g, w, core]
+    extra = [g, w, core, anchors]
     if collider:
         # A curved wall needs a curved collider: the plinth's outline, floor to ceiling, closed top and bottom.
         hull = Part('Collider')
@@ -712,8 +706,9 @@ def build_bubble_stack(name, seed=5):
             ring(f, rod + Vector((0, 0, z)), (0, 0, 1), .028, .009, C, major=12, minor=6)
     parts.append(f)
     sand_r = math.sqrt(R * R - (GLASS_BOTTOM + .22 - centers[0]) ** 2) - .03
-    parts.append(aquascape(circle(sand_r, 40), GLASS_BOTTOM + .2, 3, 1, rng, water_top=top_z, kelp_max=neck[0] - .25,
-                           bottom=bottom_z + .06, bottom_scale=.55))
+    scape, anchors = aquascape(circle(sand_r, 40), GLASS_BOTTOM + .2, 3, 1, rng, water_top=top_z, kelp_max=neck[0] - .25,
+                               bottom=bottom_z + .06, bottom_scale=.55)
+    parts.append(scape)
     gk = Part('S4_Gaskets')
     for z, r in [(GLASS_BOTTOM + .12, cup_r), (top_z - .12, top_r)] + [(z, neck_r) for z in neck]:
         ring(gk, (0, 0, z), (0, 0, 1), r + .004, .016, A, major=36, minor=8)
@@ -734,7 +729,7 @@ def build_bubble_stack(name, seed=5):
     sweep(w, unit, globe_profile(-GLASS_T - .004, 'Water'))
     core = Part('WaterCore')
     sweep(core, circle(1, 16), globe_profile(-.002, 'Tank_WaterCore')[::4])
-    return [finish(x) for x in parts + [g, w, core]]
+    return [finish(x) for x in parts + [g, w, core, anchors]]
 
 
 # Arc walls: (glass length, radius of curvature). Shared with TowerGenerator: keep them in step.

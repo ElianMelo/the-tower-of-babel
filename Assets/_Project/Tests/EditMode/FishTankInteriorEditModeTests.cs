@@ -254,7 +254,7 @@ namespace TowerOfBabel.World.Tests
                     Assert.That(near[s].vertexCount, Is.GreaterThan(near[s - 1].vertexCount), $"{type} step {s} adds tank parts.");
                 for (int s = 0; s < FishTank.WaterStage; s++) Assert.That(far[s], Is.SameAs(near[s]), $"{type} step {s} looks the same far away.");
                 Assert.That(far[FishTank.WaterStage].vertexCount, Is.LessThan(near[FishTank.WaterStage].vertexCount),
-                    $"{type}: far away the finished tank is a solid water column without the aquascape.");
+                    $"{type}: far away the finished tank keeps its frame and sand bed, without the aquascape.");
                 for (int s = FishTank.FirstFishStage; s < Building.StageCount; s++)
                 {
                     Assert.That(near[s], Is.SameAs(near[FishTank.WaterStage]), "Fish steps keep the finished tank.");
@@ -283,6 +283,220 @@ namespace TowerOfBabel.World.Tests
             for (int i = 0; i < footprints.Count; i++)
                 for (int j = i + 1; j < footprints.Count; j++)
                     Assert.That((footprints[i] - footprints[j]).magnitude, Is.GreaterThan(.05f), "Every shape has its own footprint.");
+        }
+
+        // Plants per shape, as planted by build_fish_tank.py.
+        private static int KelpPlants(TowerAssetType type) => type switch
+        {
+            TowerAssetType.FishTankColumn => 7, TowerAssetType.FishTankHex => 9, TowerAssetType.FishTankBubbleStack => 3,
+            TowerAssetType.FishTankArcInner => 21, TowerAssetType.FishTankArcOuter => 29, _ => 11,
+        };
+
+        [Test]
+        public void Kelp_IsAnAnimatedForestOfStipesFloatsAndBlades()
+        {
+            foreach (var type in Shapes)
+            {
+                var tank = Prefab(type).GetComponent<FishTank>();
+                Assert.That(tank.Kelp, Is.Not.Null, type.ToString());
+                Assert.That(tank.Kelp.sharedMaterial.shader.name, Is.EqualTo("TowerOfBabel/Interior/Aquarium Kelp"));
+                Assert.That(tank.Kelp.shadowCastingMode, Is.EqualTo(UnityEngine.Rendering.ShadowCastingMode.On), "Kelp shades the sand.");
+                var mesh = tank.Kelp.GetComponent<MeshFilter>().sharedMesh;
+                foreach (var attribute in new[] { UnityEngine.Rendering.VertexAttribute.Color, UnityEngine.Rendering.VertexAttribute.Tangent,
+                             UnityEngine.Rendering.VertexAttribute.TexCoord0, UnityEngine.Rendering.VertexAttribute.TexCoord1 })
+                    Assert.That(mesh.HasVertexAttribute(attribute), Is.True, $"{type} kelp carries {attribute} for its shader.");
+                Assert.That(mesh.GetVertexAttributeDimension(UnityEngine.Rendering.VertexAttribute.TexCoord1), Is.EqualTo(4));
+                var vertices = mesh.vertices;
+                Assert.That(vertices.All(v => !float.IsNaN(v.x) && !float.IsNaN(v.y) && !float.IsNaN(v.z)), Is.True, $"{type} kelp has no broken vertices.");
+                var colors = mesh.colors32; var motion = new List<Vector4>(); mesh.GetUVs(1, motion);
+                // Colour R: 0 blade, 128 stipe, 255 gas float.
+                Assert.That(colors.Count(c => c.r == 0), Is.GreaterThan(colors.Length / 3), $"{type}: mostly blades.");
+                Assert.That(colors.Any(c => c.r == 128) && colors.Any(c => c.r == 255), Is.True, $"{type}: stipes and floats.");
+                // Every plant has its own sway phase and height.
+                int plants = motion.Where((m, i) => colors[i].r == 128).Select(m => (Mathf.Round(m.x * 100), Mathf.Round(m.w * 100))).Distinct().Count();
+                Assert.That(plants, Is.EqualTo(KelpPlants(type)), $"{type} grows a plant at every anchor.");
+                Assert.That(motion.Where((m, i) => colors[i].r == 0).Max(m => m.y), Is.EqualTo(1).Within(.01f), "Blade tips flex fully.");
+                Assert.That(motion.Where((m, i) => colors[i].r != 0).All(m => m.y == 0), Is.True, "Stipes and floats do not flutter.");
+                Assert.That(colors.Max(c => c.a), Is.GreaterThan(240), "Crowns sway fully...");
+                Assert.That(colors.Min(c => c.a), Is.LessThan(10), "...while the holdfasts stay put.");
+
+                var water = tank.Water.GetComponent<MeshFilter>().sharedMesh.bounds;
+                Assert.That(vertices.Min(v => v.y), Is.GreaterThan(water.min.y - .05f), $"{type} kelp grows from the sand.");
+                Assert.That(mesh.bounds.size.y, Is.GreaterThan(vertices.Max(v => v.y) - vertices.Min(v => v.y)), "Bounds leave room for the sway.");
+                Assert.That(vertices.Max(v => v.y), Is.LessThan(water.max.y), $"{type} kelp stays under the water line.");
+            }
+        }
+
+        [Test]
+        public void Kelp_KeepsClearOfTheGlass()
+        {
+            // The convex shapes: every kelp vertex lies inside every side wall of the water, with room to sway.
+            foreach (var type in new[] { TowerAssetType.FishTankColumn, TowerAssetType.FishTankHex, TowerAssetType.FishTankStadium })
+            {
+                var tank = Prefab(type).GetComponent<FishTank>();
+                var water = tank.Water.GetComponent<MeshFilter>().sharedMesh;
+                var wv = water.vertices; var wt = water.triangles;
+                var walls = new List<(Vector3 point, Vector3 normal)>();
+                Vector3 centre = water.bounds.center;
+                for (int t = 0; t < wt.Length; t += 3)
+                {
+                    Vector3 a = wv[wt[t]], b = wv[wt[t + 1]], c = wv[wt[t + 2]];
+                    var n = Vector3.Cross(b - a, c - a); n.y = 0;
+                    if (n.sqrMagnitude < 1e-10f) continue;
+                    n.Normalize();
+                    if (Vector3.Dot(n, a - centre) < 0) n = -n;
+                    walls.Add((a, n));
+                }
+                foreach (var v in tank.Kelp.GetComponent<MeshFilter>().sharedMesh.vertices)
+                {
+                    float clearance = walls.Min(w => Vector3.Dot(w.point - v, w.normal));
+                    Assert.That(clearance, Is.GreaterThan(.04f), $"{type} kelp at {v} stays inside the glass.");
+                }
+            }
+        }
+
+        [Test]
+        public void Kelp_CarriesBladesUpToEveryCrown()
+        {
+            // A stipe that leans into the glass used to end as a bare stalk: no blade could fit beside its crown.
+            foreach (var type in Shapes)
+            {
+                var mesh = Prefab(type).GetComponent<FishTank>().Kelp.GetComponent<MeshFilter>().sharedMesh;
+                var positions = mesh.vertices; var colors = mesh.colors32;
+                var uv0 = new List<Vector2>(); mesh.GetUVs(0, uv0);
+                var uv1 = new List<Vector4>(); mesh.GetUVs(1, uv1);
+                var stipeTop = new Dictionary<(int, int), float>();
+                var bladeTop = new Dictionary<(int, int), float>();
+                for (int i = 0; i < positions.Length; i++)
+                {
+                    // Each plant has its own sway phase and height.
+                    var plant = (Mathf.RoundToInt(uv1[i].x * 1000), Mathf.RoundToInt(uv1[i].w * 1000));
+                    if (colors[i].r == 128)
+                        stipeTop[plant] = Mathf.Max(stipeTop.TryGetValue(plant, out var s) ? s : float.MinValue, positions[i].y);
+                    // Blade roots: the middle of a blade's first row.
+                    else if (colors[i].r == 0 && Mathf.Abs(uv0[i].y) < 1e-3f && Mathf.Abs(uv0[i].x) < 1e-3f)
+                        bladeTop[plant] = Mathf.Max(bladeTop.TryGetValue(plant, out var b) ? b : float.MinValue, positions[i].y);
+                }
+                Assert.That(stipeTop.Count, Is.EqualTo(KelpPlants(type)), $"{type}: one stipe per plant.");
+                foreach (var plant in stipeTop)
+                {
+                    Assert.That(bladeTop.ContainsKey(plant.Key), $"{type}: every plant carries blades.");
+                    Assert.That(plant.Value - bladeTop[plant.Key], Is.LessThan(.15f),
+                        $"{type}: the stipe topping out at {plant.Value:F2} carries blades up to its crown, not a bare stalk.");
+                }
+            }
+        }
+
+        [Test]
+        public void FarTower_DrawsSeeThroughWaterOverFinishedTanks()
+        {
+            foreach (var type in Shapes)
+            {
+                var layer = Prefab(type).GetComponent<FarRenderLayer>();
+                Assert.That(layer, Is.Not.Null, type.ToString());
+                Assert.That(layer.FirstStage, Is.EqualTo(FishTank.WaterStage), "The water layer appears with the water.");
+                Assert.That(layer.Material.shader.name, Is.EqualTo("TowerOfBabel/Interior/Aquarium Far Water"));
+                Assert.That(layer.Material.renderQueue, Is.GreaterThanOrEqualTo((int)UnityEngine.Rendering.RenderQueue.Transparent), "It blends.");
+                var uv = new List<Vector2>(); layer.Mesh.GetUVs(0, uv);
+                var waterTop = Prefab(type).GetComponent<FishTank>().Water.GetComponent<MeshFilter>().sharedMesh.bounds.max.y;
+                Assert.That(uv[0].y, Is.EqualTo(waterTop).Within(.02f), $"{type}: the far water knows its water line.");
+                Assert.That(uv[0].x, Is.InRange(.8f, 4.5f), $"{type}: rays run at most across the tank.");
+            }
+            var materials = Shapes.Select(t => Prefab(t).GetComponent<FarRenderLayer>().Material).ToArray();
+            Assert.That(materials.Distinct().Count(), Is.EqualTo(materials.Length), "Each shape carries its own baked image.");
+        }
+
+        private static string ImpostorPath(TowerAssetType type) => $"Assets/_Project/Models/Interior/FishTank_{type.ToString().Substring(8)}_FarImpostor.png";
+
+        [Test]
+        public void FarTower_ShowsBakedKelpAndFishInsideFinishedTanks()
+        {
+            foreach (var type in Shapes)
+            {
+                var prefab = Prefab(type);
+                var material = prefab.GetComponent<FarRenderLayer>().Material;
+                Assert.That(AssetDatabase.GetAssetPath(material), Is.EqualTo($"Assets/_Project/Models/Interior/FishTank_{type.ToString().Substring(8)}_FarWater.mat"));
+                var image = material.GetTexture("_Impostor") as Texture2D;
+                Assert.That(image, Is.Not.Null, $"{type}: the far water carries its baked kelp and fish.");
+                Assert.That(AssetDatabase.GetAssetPath(image), Is.EqualTo(ImpostorPath(type)));
+                Assert.That(Mathf.Max(image.width, image.height), Is.LessThanOrEqualTo(2048), "Lightweight.");
+                Assert.That(image.mipmapCount, Is.GreaterThan(1), "Mipmapped for distance.");
+
+                // The baked volume holds the real kelp and every fish.
+                Vector4 min = material.GetVector("_ImpostorMin"), max = material.GetVector("_ImpostorMax");
+                var volume = new Bounds(); volume.SetMinMax(min, max);
+                var tank = prefab.GetComponent<FishTank>();
+                var kelp = tank.Kelp.GetComponent<MeshFilter>().sharedMesh.bounds;
+                foreach (var corner in new[] { kelp.min, kelp.max })
+                    Assert.That(volume.Contains(new Vector3(corner.x, Mathf.Clamp(corner.y, min.y, max.y), corner.z)), $"{type}: the bake frames the kelp.");
+                foreach (var fish in prefab.transform.Find("Fish").GetComponentsInChildren<MeshRenderer>())
+                    Assert.That(volume.Contains(fish.transform.position), $"{type}: the bake frames {fish.name}.");
+                Assert.That(max.w, Is.InRange(.05f, .95f), "The front view ends inside the image.");
+                Assert.That(min.w, Is.GreaterThan(max.w), "The side view starts after a gutter.");
+
+                // Both views show a forest: green cover in each, and the fish's own colours somewhere in it.
+                var pixels = new Texture2D(2, 2);
+                pixels.LoadImage(System.IO.File.ReadAllBytes(ImpostorPath(type)));
+                try
+                {
+                    var p = pixels.GetPixels32();
+                    int w = pixels.width, h = pixels.height;
+                    int frontEnd = Mathf.RoundToInt(max.w * w), sideStart = Mathf.RoundToInt(min.w * w);
+                    float Cover(int x0, int x1)
+                    {
+                        int solid = 0;
+                        for (int y = 0; y < h; y++) for (int x = x0; x < x1; x++) if (p[y * w + x].a > 128) solid++;
+                        return solid / (float)((x1 - x0) * h);
+                    }
+                    Assert.That(Cover(0, frontEnd), Is.InRange(.04f, .8f), $"{type}: the front view is a see-through forest.");
+                    Assert.That(Cover(sideStart, w), Is.InRange(.04f, .9f), $"{type}: the side view is a see-through forest.");
+                    for (int x = frontEnd + 1; x < sideStart - 1; x++) Assert.That(p[h / 2 * w + x].a, Is.LessThan(8), "The gutter stays empty.");
+                    // Premultiplied over black: no colour brighter than its coverage.
+                    Assert.That(p.All(c => Mathf.Max(c.r, Mathf.Max(c.g, c.b)) <= c.a + 2 || c.a == 0 && c.r + c.g + c.b < 6), $"{type}: premultiplied.");
+                    int green = p.Count(c => c.a > 128 && c.g > c.r + 10 && c.g > c.b);
+                    int other = p.Count(c => c.a > 128 && (c.r > c.g + 20 || c.b > c.g + 20));
+                    Assert.That(green, Is.GreaterThan(400), $"{type}: kelp.");
+                    Assert.That(other, Is.GreaterThan(60), $"{type}: fish (and coral) colours.");
+                }
+                finally { Object.DestroyImmediate(pixels); }
+            }
+        }
+
+        [Test]
+        public void FarTower_RoutesFinishedTanksToTheirWaterLayer()
+        {
+            // The far renderer routes each finished tank to its stage mesh and to its water layer.
+            bool culling = InstancedFarChunkRenderer.GpuCulling, resident = InstancedFarChunkRenderer.GpuResidentInstancing;
+            var go = new GameObject("Far water test") { hideFlags = HideFlags.DontSave };
+            go.SetActive(false);
+            try
+            {
+                InstancedFarChunkRenderer.GpuCulling = false; InstancedFarChunkRenderer.GpuResidentInstancing = false;
+                var farManager = go.AddComponent<ChunkManager>(); farManager.enabled = false;
+                farManager.AssetPrefabs.SetPrefab(TowerAssetType.FishTankColumn, Prefab(TowerAssetType.FishTankColumn));
+                var far = go.AddComponent<InstancedFarChunkRenderer>();
+                typeof(InstancedFarChunkRenderer).GetField("chunkManager", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(far, farManager);
+                typeof(InstancedFarChunkRenderer).GetField("useLightProbes", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(far, false);
+                var assets = new List<ChunkAssetData>
+                {
+                    new(0, TowerAssetType.FishTankColumn, new Vector3(2, 0, 2), Quaternion.identity, Vector3.one, ChunkAssetData.CompletedStage),
+                    new(1, TowerAssetType.FishTankColumn, new Vector3(6, 0, 2), Quaternion.identity, Vector3.one, 3),
+                };
+                far.LoadChunk(new FarChunkSnapshot(Ground, assets));
+                Assert.That(far.DrawsFarLayer(TowerAssetType.FishTankColumn, ChunkAssetData.CompletedStage), Is.True);
+                Assert.That(far.DrawsFarLayer(TowerAssetType.FishTankColumn, FishTank.WaterStage), Is.True);
+                Assert.That(far.DrawsFarLayer(TowerAssetType.FishTankColumn, FishTank.GlassStage), Is.False, "No water before the water step.");
+                Assert.That(far.FarLayerMaterial(TowerAssetType.FishTankColumn, ChunkAssetData.CompletedStage).shader.name,
+                    Is.EqualTo("TowerOfBabel/Interior/Aquarium Far Water"));
+                Assert.That(far.LoadedInstanceCount, Is.EqualTo(3), "The finished tank draws twice (frame and water), the step-3 tank once.");
+                far.RemoveChunk(Ground);
+                Assert.That(far.LoadedInstanceCount, Is.Zero);
+            }
+            finally
+            {
+                InstancedFarChunkRenderer.GpuCulling = culling; InstancedFarChunkRenderer.GpuResidentInstancing = resident;
+                Object.DestroyImmediate(go);
+            }
         }
 
         [Test]
@@ -325,6 +539,7 @@ namespace TowerOfBabel.World.Tests
                         Assert.That(tank.Stage, Is.EqualTo(stage));
                         Assert.That(tank.Glass.enabled, Is.EqualTo(stage >= FishTank.GlassStage), $"{type} glass at step {stage}");
                         Assert.That(tank.Water.enabled, Is.EqualTo(stage >= FishTank.WaterStage), $"{type} water at step {stage}");
+                        Assert.That(tank.Kelp.enabled, Is.EqualTo(stage >= FishTank.KelpStage), $"{type} kelp at step {stage}");
                         Assert.That(tank.Bubbles.gameObject.activeSelf, Is.EqualTo(stage >= FishTank.WaterStage), $"{type} bubbles at step {stage}");
                         Assert.That(ActiveFish(), Is.EqualTo(tank.VisibleFishCount(stage)), $"{type} fish at step {stage}");
                     }

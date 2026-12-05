@@ -56,6 +56,7 @@ HIP_Y = -.08
 SEATS = (-.76, 0, .76)
 PEDESTAL_X = .9
 BACK_TOP = .93
+BAND_SUNK, BAND_DEPTH = .005, .017  # the backrest's azure band: sunk into it, and its full depth
 
 PALETTE = {
     'Tank_Pearl': ((.88, .95, .99, 1), .05, .12, 0), 'Tank_PearlScuff': ((.74, .8, .84, 1), .05, .35, 0),
@@ -338,7 +339,9 @@ def backrest():
     place = lambda u, v, w: Vector((u, back_y(v) - .045 + w, v))
     plate(p, outline, .045, place, P)
     band = fillet([(LENGTH / 2 - .1, .82), (LENGTH / 2 - .1, .845), (-LENGTH / 2 + .1, .845), (-LENGTH / 2 + .1, .82)], .012, 3)
-    plate(p, band, .006, lambda u, v, w: place(u, v, .045 + w), A)
+    # The band is sunk 5 mm into the backrest and stands 12 mm proud with a bevel shallower than its depth: a
+    # thinner band, or one whose back sat flush on the backrest's face, flickered against it at walking distance.
+    plate(p, band, BAND_DEPTH, lambda u, v, w: place(u, v, .045 - BAND_SUNK + w), A, bevel=.005)
     # The keepers' bubble-trio emblem on the back of the backrest, facing the walkway behind.
     for dx, dz, r in ((-.05, .74, .03), (.03, .76, .04), (0, .82, .022)):
         sphere(p, place(dx, dz, -.006), r, A if r > .03 else C, scale=(1, .35, 1))

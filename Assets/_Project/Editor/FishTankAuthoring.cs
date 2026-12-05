@@ -12,8 +12,9 @@ using UnityEngine.Rendering;
 
 /// <summary>
 /// Builds the six floor-to-ceiling interior aquaria from Tools/BuildingAero/build_fish_tank.py's FBX files: per shape
-/// the near and far stage meshes on one palette-textured material, the glass and water, the stocked fish, the
-/// Interior_FishTank_{Shape} prefab; then writes the first floor's aquarium garden into the Tower scene.
+/// the near and far stage meshes on one palette-textured material, the glass and water, the animated kelp forest
+/// (<see cref="FishTankKelp"/>), the far see-through water layer, the stocked fish, the Interior_FishTank_{Shape}
+/// prefab; then writes the first floor's aquarium garden into the Tower scene.
 /// Steps 1-5 build the tank (plinth and feed pipe, frame and crown, aquascape, gaskets with the glass, fittings with
 /// the water); steps 6-10 add the fish.
 /// </summary>
@@ -31,6 +32,14 @@ public static class FishTankAuthoring
     public const string GlassMaterialPath = ModelFolder + "/FishTank_Glass.mat";
     public const string WaterMaterialPath = ModelFolder + "/FishTank_Water.mat";
     public const string BubbleMaterialPath = ModelFolder + "/FishTank_Bubble.mat";
+    public const string KelpMaterialPath = ModelFolder + "/FishTank_Kelp.mat";
+    /// <summary>The far water of one shape: each carries its own baked image of its kelp and fish.</summary>
+    public static string FarWaterMaterialPath(TowerAssetType type) => $"{ModelFolder}/FishTank_{ShapeName(type)}_FarWater.mat";
+    public static string FarImpostorPath(TowerAssetType type) => $"{ModelFolder}/FishTank_{ShapeName(type)}_FarImpostor.png";
+    private const string SharedFarWaterPath = ModelFolder + "/FishTank_FarWater.mat";
+    public const string KelpShader = "TowerOfBabel/Interior/Aquarium Kelp";
+    public const string FarWaterShader = "TowerOfBabel/Interior/Aquarium Far Water";
+    private const string CausticPath = "Assets/_Project/Environment/Lighting/Caustics/CrestCaustics.png";
     public const string PrefabFolder = "Assets/_Project/Prefabs/Buildings";
     private const string GlassTemplatePath = "Assets/_Project/Models/Resources/Materials/Workshop_ClearGlass.mat";
     private const string OutlineSettingsPath = "Assets/_Project/Scripts/Buildings/OutlineSettings.asset";
@@ -51,7 +60,7 @@ public static class FishTankAuthoring
     /// <summary>
     /// Palette swatches (sRGB albedo). The body material is plain, keyword-free URP Lit so the tanks also draw through
     /// the far tower's GPU-culled path, which reads only the base map: chrome is a pale silver and the lamp glow a
-    /// bright aqua rather than real metal and emission. Tank_WaterCore fills far tanks in place of glass and water.
+    /// bright aqua rather than real metal and emission. Tank_WaterCore paints the far water shell (drawn see-through).
     /// </summary>
     public static readonly (string name, Color color)[] Swatches =
     {
@@ -121,7 +130,7 @@ public static class FishTankAuthoring
     /// <summary>Everything the six shapes share, built once.</summary>
     private sealed class Shared
     {
-        public Material Body, Glass, Water, Bubble;
+        public Material Body, Glass, Water, Bubble, Kelp;
         public Mesh BubbleMesh;
         public List<(Mesh body, Mesh tail, Vector3 hinge)> Species = new();
         public MeshStore Meshes;
@@ -132,6 +141,8 @@ public static class FishTankAuthoring
         // The single-tank store from the first version is replaced wholesale.
         if (AssetDatabase.LoadAllAssetsAtPath(MeshPath).OfType<Mesh>().Any(m => m.name == "FishTank_Stage00")) AssetDatabase.DeleteAsset(MeshPath);
         ConfigureImporter(FishModelPath);
+        // The first far water was one material for every shape; each shape now bakes its own.
+        if (AssetDatabase.LoadAssetAtPath<Material>(SharedFarWaterPath) != null) AssetDatabase.DeleteAsset(SharedFarWaterPath);
         foreach (var type in TowerAssetTypeExtensions.FishTankTypes) ConfigureImporter(TankModelPath(type));
         BuildPalette();
         var shared = new Shared
@@ -140,6 +151,7 @@ public static class FishTankAuthoring
             Glass = TransparentMaterial(GlassMaterialPath, new Color(.88f, .96f, 1f, .12f), .97f, 3005, Color.black),
             Water = TransparentMaterial(WaterMaterialPath, new Color(.3f, .82f, .96f, .3f), .94f, 2995, new Color(.015f, .07f, .09f)),
             Bubble = TransparentMaterial(BubbleMaterialPath, new Color(.95f, 1f, 1f, .38f), .98f, 3000, new Color(.04f, .06f, .07f)),
+            Kelp = KelpMaterial(),
             Meshes = new MeshStore(MeshPath)
         };
         var fishParts = ReadParts(FishModelPath);
@@ -176,12 +188,21 @@ public static class FishTankAuthoring
             if (stage > StructureSteps) { near[stage] = near[StructureSteps]; far[stage] = far[StructureSteps]; continue; }
             var included = parts.Where(p => p.Stage >= 0 && (stage == 0 ? p.Stage == 0 : p.Stage >= 1 && p.Stage <= step)).ToList();
             near[stage] = meshes.Save($"{shape}_Near{stage:00}", Combine(included));
-            // Far away the finished tank is a solid column of water: the core replaces glass, water and aquascape.
+            // Far away the finished tank keeps its frame and sand bed; the far water layer stands in for the glass,
+            // the water and everything growing and swimming in it.
             far[stage] = stage < StructureSteps ? near[stage]
-                : meshes.Save($"{shape}_Far{stage:00}", Combine(included.Where(p => p.Name != "Aquascape").Append(core)));
+                : meshes.Save($"{shape}_Far{stage:00}", Combine(included.Select(p => p.Name == "Aquascape" ? OnlySwatch(p, "Tank_Sand") : p)));
         }
         var glassMesh = meshes.Save($"{shape}_Glass", Combine(parts.Where(p => p.Name == "Glass")));
         var waterMesh = meshes.Save($"{shape}_Water", Combine(new[] { water }));
+        float waterTop = type == TowerAssetType.FishTankBubbleStack ? water.Vertices.Max(v => v.y) : WaterTop;
+        var plants = FishTankKelp.ReadAnchors(parts.SingleOrDefault(p => p.Name == "KelpAnchors"));
+        var farWaterMesh = meshes.SaveRaw($"{shape}_FarWater", FarWaterMesh(core, waterTop));
+        var farWater = FarWaterMaterial(type);
+        // The rocks, coral and ornaments of the aquascape: baked into the far image with the kelp and fish.
+        var aquascape = parts.SingleOrDefault(p => p.Name == "Aquascape");
+        var decor = aquascape != null ? Combine(new[] { ExceptSwatch(aquascape, "Tank_Sand") }) : null;
+        var kelpMesh = meshes.SaveKelp($"{shape}_Kelp", FishTankKelp.Grow(plants, new FishTankKelp.Walls(water), waterTop, (int)type));
 
         var root = new GameObject($"Interior_FishTank_{shape}", typeof(MeshFilter), typeof(MeshRenderer));
         try
@@ -220,13 +241,16 @@ public static class FishTankAuthoring
             }
             var waterRenderer = Child("Water", waterMesh, shared.Water, root.transform);
             var glass = Child("Glass", glassMesh, shared.Glass, root.transform);
+            var kelp = Child("Kelp", kelpMesh, shared.Kelp, root.transform);
+            kelp.shadowCastingMode = ShadowCastingMode.On;
+            root.AddComponent<FarRenderLayer>().Configure(farWaterMesh, farWater, FishTank.WaterStage);
             float top = type == TowerAssetType.FishTankBubbleStack ? GlobeCenters[2] + GlobeRadius - .1f : WaterTop;
             var bubbles = BuildBubbles(root.transform, shared.BubbleMesh, shared.Bubble, airstone, top);
 
             var school = new GameObject("Fish").transform; school.SetParent(root.transform, false);
             var stock = StockFish(type, water, school, shared, (name, mesh, parent) => Child(name, mesh, shared.Body, parent).transform);
             var tank = root.AddComponent<FishTank>();
-            tank.Configure(filter, near, glass, waterRenderer, bubbles, stock);
+            tank.Configure(filter, near, glass, waterRenderer, kelp, bubbles, stock);
 
             var outline = root.AddComponent<TowerOfBabel.Outline>();
             var outlineData = new SerializedObject(outline);
@@ -246,9 +270,15 @@ public static class FishTankAuthoring
             tank.ApplyStage(0);
             meshes.Prune();
             Directory.CreateDirectory(PrefabFolder);
-            return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(type));
+            var saved = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(type));
+            FishTankImpostor.Bake(saved, decor, farWater, FarImpostorPath(type), waterTop, GlassBottom);
+            return saved;
         }
-        finally { UnityEngine.Object.DestroyImmediate(root); }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(root);
+            if (decor != null) UnityEngine.Object.DestroyImmediate(decor);
+        }
     }
 
     /// <summary>
@@ -448,6 +478,40 @@ public static class FishTankAuthoring
 
     public static Vector2 SwatchUv(int index) => new((index + .5f) / Swatches.Length, .5f);
 
+    /// <summary>The triangles of a part painted with one swatch (the aquascape's sand bed for the far mesh).</summary>
+    public static Part OnlySwatch(Part part, string swatch) => FilterSwatch(part, swatch, true);
+
+    /// <summary>The part without one palette swatch.</summary>
+    public static Part ExceptSwatch(Part part, string swatch) => FilterSwatch(part, swatch, false);
+
+    private static Part FilterSwatch(Part part, string swatch, bool keep)
+    {
+        var triangles = new List<int>(); var materials = new List<string>();
+        for (int t = 0; t < part.TriangleMaterials.Length; t++)
+        {
+            if ((SwatchName(part.TriangleMaterials[t]) == swatch) != keep) continue;
+            triangles.AddRange(new[] { part.Triangles[t * 3], part.Triangles[t * 3 + 1], part.Triangles[t * 3 + 2] });
+            materials.Add(part.TriangleMaterials[t]);
+        }
+        return new Part { Name = part.Name, Stage = part.Stage, Vertices = part.Vertices, Normals = part.Normals,
+            Triangles = triangles.ToArray(), TriangleMaterials = materials.ToArray() };
+    }
+
+    /// <summary>
+    /// The far water shell: the WaterCore part. UV0.y carries the water line's height (FishTankFarWater.shader draws
+    /// the meniscus and the air gap above it) and UV0.x how far a view ray may run through the water before it
+    /// leaves the tank: the shell's narrower horizontal size, so the faked kelp never stands outside the glass.
+    /// The kelp, fish and rocks themselves are a baked image on the shape's far water material (FishTankImpostor).
+    /// </summary>
+    public static Mesh FarWaterMesh(Part core, float waterTop)
+    {
+        var mesh = Combine(new[] { core });
+        var size = mesh.bounds.size;
+        float reach = Mathf.Min(size.x, size.z);
+        mesh.SetUVs(0, Enumerable.Repeat(new Vector2(reach, waterTop), mesh.vertexCount).ToList());
+        return mesh;
+    }
+
     /// <summary>One mesh, one submesh: every triangle keeps flat-per-material UVs on its palette swatch.</summary>
     public static Mesh Combine(IEnumerable<Part> parts, Matrix4x4? transform = null)
     {
@@ -541,6 +605,47 @@ public static class FishTankAuthoring
         return material;
     }
 
+    internal static Material KelpMaterial()
+    {
+        var material = ShaderMaterial(KelpMaterialPath, KelpShader);
+        material.SetTexture("_CausticTex", AssetDatabase.LoadAssetAtPath<Texture2D>(CausticPath));
+        // Fresh, saturated Frutiger Aero greens: the water's aqua tint sits over them.
+        material.SetColor("_BladeDeep", new Color(.07f, .36f, .12f));
+        material.SetColor("_BladeLight", new Color(.52f, .85f, .25f));
+        material.SetColor("_BladeEdge", new Color(.78f, .93f, .38f));
+        material.SetColor("_MidribColor", new Color(.84f, .92f, .5f));
+        material.SetColor("_TipColor", new Color(.66f, .5f, .18f));
+        material.SetColor("_StipeColor", new Color(.2f, .34f, .1f));
+        material.SetColor("_FloatColor", new Color(.86f, .64f, .2f));
+        // The crowns sway less than the blades' clearance from the glass (FishTankKelp.WallMargin).
+        material.SetFloat("_SwayAmount", .1f);
+        material.enableInstancing = true;
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    internal static Material FarWaterMaterial(TowerAssetType type)
+    {
+        var material = ShaderMaterial(FarWaterMaterialPath(type), FarWaterShader);
+        material.renderQueue = (int)RenderQueue.Transparent;
+        material.enableInstancing = true;
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    private static Material ShaderMaterial(string path, string shaderName)
+    {
+        var shader = Shader.Find(shaderName) ?? throw new InvalidOperationException($"Shader {shaderName} is missing.");
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(shader) { name = System.IO.Path.GetFileNameWithoutExtension(path) };
+            AssetDatabase.CreateAsset(material, path);
+        }
+        if (material.shader != shader) material.shader = shader;
+        return material;
+    }
+
     private static Material TransparentMaterial(string path, Color color, float smoothness, int queue, Color emission)
     {
         if (AssetDatabase.LoadAssetAtPath<Material>(path) == null && !AssetDatabase.CopyAsset(GlassTemplatePath, path))
@@ -565,6 +670,17 @@ public static class FishTankAuthoring
         public ushort U, V;
     }
 
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    internal struct KelpVertex
+    {
+        public Vector3 Position;
+        public ushort NormalX, NormalY, NormalZ, NormalW;
+        public ushort TangentX, TangentY, TangentZ, TangentW;
+        public Color32 Color;
+        public ushort U, V;
+        public ushort Phase, Flex, Seed, Height;
+    }
+
     internal sealed class MeshStore
     {
         private readonly string path; private Mesh container; private readonly Dictionary<string, Mesh> existing;
@@ -578,14 +694,7 @@ public static class FishTankAuthoring
 
         public Mesh Save(string name, Mesh built)
         {
-            saved.Add(name);
-            if (!existing.TryGetValue(name, out var mesh))
-            {
-                mesh = new Mesh { name = name };
-                if (container == null) { AssetDatabase.CreateAsset(mesh, path); container = mesh; }
-                else AssetDatabase.AddObjectToAsset(mesh, container);
-                existing.Add(name, mesh);
-            }
+            var mesh = Slot(name);
             mesh.Clear(); mesh.indexFormat = built.indexFormat;
             // Compact layout: half-float normals and palette UVs and no tangents (the material has no normal map).
             // This halves the stored size against the default float layout with tangents.
@@ -608,6 +717,72 @@ public static class FishTankAuthoring
             mesh.SetVertexBufferData(data, 0, 0, data.Length);
             mesh.SetTriangles(built.triangles, 0); mesh.RecalculateBounds();
             UnityEngine.Object.DestroyImmediate(built); EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        /// <summary>
+        /// The kelp's layout: what FishTankKelp.shader reads, compact (half-float normal, axis and UVs, byte colour).
+        /// </summary>
+        public Mesh SaveKelp(string name, Mesh built)
+        {
+            var mesh = Slot(name);
+            mesh.Clear(); mesh.indexFormat = built.indexFormat;
+            var positions = built.vertices; var normals = built.normals; var tangents = built.tangents; var colors = built.colors32;
+            var uv0 = new List<Vector2>(); built.GetUVs(0, uv0);
+            var uv1 = new List<Vector4>(); built.GetUVs(1, uv1);
+            var data = new KelpVertex[positions.Length];
+            static ushort H(float f) => Mathf.FloatToHalf(f);
+            for (int i = 0; i < data.Length; i++)
+            {
+                Vector3 n = normals[i]; Vector4 t = tangents[i];
+                data[i] = new KelpVertex
+                {
+                    Position = positions[i],
+                    NormalX = H(n.x), NormalY = H(n.y), NormalZ = H(n.z),
+                    TangentX = H(t.x), TangentY = H(t.y), TangentZ = H(t.z), TangentW = H(t.w),
+                    Color = colors[i],
+                    U = H(uv0[i].x), V = H(uv0[i].y),
+                    Phase = H(uv1[i].x), Flex = H(uv1[i].y), Seed = H(uv1[i].z), Height = H(uv1[i].w),
+                };
+            }
+            mesh.SetVertexBufferParams(data.Length,
+                new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+                new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.Float16, 4),
+                new VertexAttributeDescriptor(VertexAttribute.Tangent, VertexAttributeFormat.Float16, 4),
+                new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float16, 2),
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float16, 4));
+            mesh.SetVertexBufferData(data, 0, 0, data.Length);
+            mesh.SetTriangles(built.triangles, 0); mesh.RecalculateBounds();
+            // The shader sways the plants and waves the blades past the rest pose.
+            var bounds = mesh.bounds; bounds.Expand(.4f); mesh.bounds = bounds;
+            UnityEngine.Object.DestroyImmediate(built); EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        /// <summary>Stores a small mesh as built (all its channels), for the far water shell.</summary>
+        public Mesh SaveRaw(string name, Mesh built)
+        {
+            var mesh = Slot(name);
+            mesh.Clear(); mesh.indexFormat = built.indexFormat;
+            mesh.SetVertices(built.vertices); mesh.SetNormals(built.normals);
+            var uv = new List<Vector2>();
+            for (int channel = 0; channel < 2; channel++) { built.GetUVs(channel, uv); if (uv.Count > 0) mesh.SetUVs(channel, uv); }
+            mesh.SetTriangles(built.triangles, 0); mesh.RecalculateBounds();
+            UnityEngine.Object.DestroyImmediate(built); EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        private Mesh Slot(string name)
+        {
+            saved.Add(name);
+            if (!existing.TryGetValue(name, out var mesh))
+            {
+                mesh = new Mesh { name = name };
+                if (container == null) { AssetDatabase.CreateAsset(mesh, path); container = mesh; }
+                else AssetDatabase.AddObjectToAsset(mesh, container);
+                existing.Add(name, mesh);
+            }
             return mesh;
         }
 

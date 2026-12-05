@@ -5,14 +5,17 @@ namespace TowerOfBabel.Buildings
 {
     /// <summary>
     /// An interior aquarium's presentation over its ten build steps. The building's stage meshes are what the far
-    /// tower draws: from step 5 they close the tank with an opaque water core instead of the aquascape. Up close this
-    /// swaps in the detailed near meshes (plinth, frame, aquascape, gaskets and fittings, steps 1-5), shows the glass
-    /// from step 4, fills the water and starts the bubbles at step 5, and releases one school of fish per step from
-    /// 6 to 10. Fish swim slow loops inside the water and only animate while the tank is on screen.
+    /// tower draws: from step 5 they keep only the frame and the sand bed, and a <see cref="FarRenderLayer"/> draws
+    /// the glass and water over them as a see-through stand-in with swaying kelp shadows. Up close this swaps in the
+    /// detailed near meshes (plinth, frame, aquascape, gaskets and fittings, steps 1-5), plants the animated kelp
+    /// with the aquascape at step 3, shows the glass from step 4, fills the water and starts the bubbles at step 5,
+    /// and releases one school of fish per step from 6 to 10. Fish swim slow loops inside the water and only animate
+    /// while the tank is on screen; the kelp sways in its shader.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FishTank : MonoBehaviour
     {
+        public const byte KelpStage = 3;
         public const byte GlassStage = 4;
         public const byte WaterStage = 5;
         public const byte FirstFishStage = 6;
@@ -36,6 +39,7 @@ namespace TowerOfBabel.Buildings
         [SerializeField] private Mesh[] nearStageMeshes = Array.Empty<Mesh>();
         [SerializeField] private Renderer glass;
         [SerializeField] private Renderer water;
+        [SerializeField] private Renderer kelp;
         [SerializeField] private ParticleSystem bubbles;
         [SerializeField] private Fish[] fish = Array.Empty<Fish>();
         [SerializeField, Range(0f, 60f)] private float tailSwing = 24f;
@@ -46,6 +50,7 @@ namespace TowerOfBabel.Buildings
         public byte Stage => stage;
         public Renderer Glass => glass;
         public Renderer Water => water;
+        public Renderer Kelp => kelp;
         public ParticleSystem Bubbles => bubbles;
         public int FishCount => fish?.Length ?? 0;
         public Fish GetFish(int index) => fish[index];
@@ -62,10 +67,10 @@ namespace TowerOfBabel.Buildings
         }
 
         public void Configure(MeshFilter filter, Mesh[] nearMeshes, Renderer glassRenderer, Renderer waterRenderer,
-            ParticleSystem bubbleSystem, Fish[] stock)
+            Renderer kelpRenderer, ParticleSystem bubbleSystem, Fish[] stock)
         {
             meshFilter = filter; nearStageMeshes = nearMeshes ?? Array.Empty<Mesh>();
-            glass = glassRenderer; water = waterRenderer; bubbles = bubbleSystem; fish = stock ?? Array.Empty<Fish>();
+            glass = glassRenderer; water = waterRenderer; kelp = kelpRenderer; bubbles = bubbleSystem; fish = stock ?? Array.Empty<Fish>();
             ApplyStage(stage);
         }
 
@@ -84,6 +89,7 @@ namespace TowerOfBabel.Buildings
             if (meshFilter != null && near != null) meshFilter.sharedMesh = near;
             if (glass != null) glass.enabled = buildStage >= GlassStage;
             if (water != null) water.enabled = buildStage >= WaterStage;
+            if (kelp != null) kelp.enabled = buildStage >= KelpStage;
             if (bubbles != null)
             {
                 bool bubbling = buildStage >= WaterStage;

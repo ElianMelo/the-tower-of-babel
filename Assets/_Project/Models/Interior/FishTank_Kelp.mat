@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: FishTank_Kelp
+  m_Shader: {fileID: 4800000, guid: 1beddb6b7b48dc44e91f1386acd5e488, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CausticTex:
+        m_Texture: {fileID: 2800000, guid: ab22e5b5339fb0d4cbc31dba61b74e85, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CausticStrength: 1.4
+    - _CausticTile: 2.2
+    - _FlutterAmount: 0.045
+    - _FlutterSpeed: 1.9
+    - _KelpTime: -1
+    - _RippleAmount: 0.012
+    - _Smoothness: 0.62
+    - _SubsurfaceWrap: 0.5
+    - _SwayAmount: 0.1
+    - _SwaySpeed: 0.55
+    - _TranslucencyStrength: 1.6
+    - _VeinCount: 26
+    - _WaterLine: 4.82
+    m_Colors:
+    - _BladeDeep: {r: 0.07, g: 0.36, b: 0.12, a: 1}
+    - _BladeEdge: {r: 0.78, g: 0.93, b: 0.38, a: 1}
+    - _BladeLight: {r: 0.52, g: 0.85, b: 0.25, a: 1}
+    - _Current: {r: 1, g: 0, b: 0.25, a: 0}
+    - _FloatColor: {r: 0.86, g: 0.64, b: 0.2, a: 1}
+    - _MidribColor: {r: 0.84, g: 0.92, b: 0.5, a: 1}
+    - _StipeColor: {r: 0.2, g: 0.34, b: 0.1, a: 1}
+    - _SubsurfaceColor: {r: 0.6, g: 1, b: 0.39999998, a: 1}
+    - _TipColor: {r: 0.66, g: 0.5, b: 0.18, a: 1}
+    - _TranslucencyColor: {r: 0.75, g: 1, b: 0.39999998, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

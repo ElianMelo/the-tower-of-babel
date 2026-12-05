@@ -112,7 +112,7 @@ namespace TowerOfBabel.World.Chunks
             meshLods = meshes ?? new Mesh[LodSlots];
             lod1Distance = lod1; lod2Distance = lod2;
             foreach (var pair in batches)
-                if (pair.Key.Stage == ChunkAssetData.CompletedStage && (int)pair.Key.AssetType * 2 + 1 < meshLods.Length)
+                if (pair.Key.Layer == 0 && pair.Key.Stage == ChunkAssetData.CompletedStage && (int)pair.Key.AssetType * 2 + 1 < meshLods.Length)
                     pair.Value.SetLods(meshLods[LodSlot(pair.Key.AssetType, 1)], meshLods[LodSlot(pair.Key.AssetType, 2)],
                         lod1Distance * lodDistanceScale, lod2Distance * lodDistanceScale);
             culled?.MarkLayoutDirty();
@@ -328,16 +328,19 @@ namespace TowerOfBabel.World.Chunks
                 ChunkAssetData asset = assets[i];
                 // Blueprints exist only in the near pool; built stages remain visible at distance.
                 if (asset.Stage == 0) continue;
-                RenderBatchKey batchKey = new(asset.AssetType, asset.Stage);
-                if (!batches.ContainsKey(batchKey))
-                    continue;
-
-                if (!matricesByModel.TryGetValue(batchKey, out List<Matrix4x4> matrices))
+                for (byte layer = 0; layer < RenderBatchKey.Layers; layer++)
                 {
-                    matrices = new List<Matrix4x4>();
-                    matricesByModel.Add(batchKey, matrices);
+                    RenderBatchKey batchKey = new(asset.AssetType, asset.Stage, layer);
+                    if (!batches.ContainsKey(batchKey))
+                        continue;
+
+                    if (!matricesByModel.TryGetValue(batchKey, out List<Matrix4x4> matrices))
+                    {
+                        matrices = new List<Matrix4x4>();
+                        matricesByModel.Add(batchKey, matrices);
+                    }
+                    matrices.Add(asset.ObjectToWorld);
                 }
-                matrices.Add(asset.ObjectToWorld);
             }
 
             RenderCellKey cellKey = RenderCellKey.From(snapshot.Key, cellFloorSpan, cellHorizontalSpan);
@@ -445,13 +448,23 @@ namespace TowerOfBabel.World.Chunks
 
                 Mesh mesh = building != null ? building.GetStageMesh(stage) : meshFilter.sharedMesh;
                 if (mesh == null) continue;
-                var batch = new TypeBatch(mesh, meshRenderer, assetType.IsGated(), assetType.IsFloor() ? chunkManager : null,
+                var batch = new TypeBatch(mesh, meshRenderer.sharedMaterial, assetType.IsGated(), assetType.IsFloor() ? chunkManager : null,
                     assetType == TowerAssetType.GlassWaterFloor, stage, FarLitShader);
                 // Simplified meshes match the finished piece; part-built stages keep their own mesh.
                 if (stage == ChunkAssetData.CompletedStage && (int)assetType * 2 + 1 < (meshLods?.Length ?? 0))
                     batch.SetLods(meshLods[LodSlot(assetType, 1)], meshLods[LodSlot(assetType, 2)],
                         lod1Distance * lodDistanceScale, lod2Distance * lodDistanceScale);
                 batches.Add(key, batch);
+            }
+
+            // A second, see-through layer (the aquaria's water) draws over the stage mesh from its first step on.
+            FarRenderLayer overlay = prefab.GetComponent<FarRenderLayer>();
+            if (overlay == null || overlay.Mesh == null || overlay.Material == null) return;
+            for (byte stage = Math.Max((byte)1, overlay.FirstStage); stage <= ChunkAssetData.CompletedStage; stage++)
+            {
+                RenderBatchKey key = new(assetType, stage, 1);
+                if (!batches.ContainsKey(key))
+                    batches.Add(key, new TypeBatch(overlay.Mesh, overlay.Material, assetType.IsGated(), null, false, stage));
             }
         }
 
@@ -554,25 +567,30 @@ namespace TowerOfBabel.World.Chunks
 
         private readonly struct RenderBatchKey : IEquatable<RenderBatchKey>
         {
+            /// <summary>Layer 0 is the piece's stage mesh; layer 1 its <see cref="FarRenderLayer"/>.</summary>
+            public const byte Layers = 2;
             private readonly TowerAssetType assetType;
             private readonly byte stage;
-            public bool IsRiver => assetType == TowerAssetType.GlassWaterFloor;
+            private readonly byte layer;
+            public bool IsRiver => assetType == TowerAssetType.GlassWaterFloor && layer == 0;
             public TowerAssetType AssetType => assetType;
             public byte Stage => stage;
+            public byte Layer => layer;
             public bool IsCompletedRiver => IsRiver && stage == ChunkAssetData.CompletedStage;
 
-            public RenderBatchKey(TowerAssetType assetType, byte stage)
+            public RenderBatchKey(TowerAssetType assetType, byte stage, byte layer = 0)
             {
                 this.assetType = assetType;
                 this.stage = stage;
+                this.layer = layer;
             }
 
             public bool Equals(RenderBatchKey other) =>
-                assetType == other.assetType && stage == other.stage;
+                assetType == other.assetType && stage == other.stage && layer == other.layer;
 
             public override bool Equals(object obj) => obj is RenderBatchKey other && Equals(other);
 
-            public override int GetHashCode() => ((int)assetType * 397) ^ stage;
+            public override int GetHashCode() => ((int)assetType * 397) ^ stage ^ (layer << 12);
         }
 
         private readonly struct RenderCellKey : IEquatable<RenderCellKey>
@@ -718,7 +736,7 @@ namespace TowerOfBabel.World.Chunks
                 return total;
             }
 
-            public TypeBatch(Mesh mesh, MeshRenderer sourceRenderer, bool detail, ChunkManager floorOwner, bool river, byte stage, Shader farLit = null)
+            public TypeBatch(Mesh mesh, Material sourceMaterial, bool detail, ChunkManager floorOwner, bool river, byte stage, Shader farLit = null)
             {
                 this.mesh = mesh;
                 Stage = stage;
@@ -727,7 +745,6 @@ namespace TowerOfBabel.World.Chunks
                 floorCenter = floorOwner != null ? floorOwner.FloorCenter : Vector2.zero;
                 floorHeight = floorOwner != null ? floorOwner.FloorHeight : 6;
                 radial = floorOwner != null && floorOwner.RadialFloors ? 1 : 0;
-                Material sourceMaterial = sourceRenderer.sharedMaterial;
                 material = new Material(sourceMaterial)
                 {
                     name = $"{sourceMaterial.name} (Far Instanced)",

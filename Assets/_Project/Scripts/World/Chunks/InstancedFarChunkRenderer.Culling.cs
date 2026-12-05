@@ -302,6 +302,14 @@ namespace TowerOfBabel.World.Chunks
         public bool DrawsInFixedOrder(TowerOfBabel.World.Tower.TowerAssetType type) =>
             batches.TryGetValue(new RenderBatchKey(type, ChunkAssetData.CompletedStage), out TypeBatch batch) && batch.Ordered;
 
+        /// <summary>True when pieces of this type at this step also draw a <see cref="TowerOfBabel.Buildings.FarRenderLayer"/>.</summary>
+        public bool DrawsFarLayer(TowerOfBabel.World.Tower.TowerAssetType type, byte stage) =>
+            batches.ContainsKey(new RenderBatchKey(type, stage, 1));
+
+        /// <summary>The material the far layer of this type draws with (a far-instanced copy), or null.</summary>
+        public Material FarLayerMaterial(TowerOfBabel.World.Tower.TowerAssetType type, byte stage) =>
+            batches.TryGetValue(new RenderBatchKey(type, stage, 1), out TypeBatch batch) ? batch.Material : null;
+
         private readonly struct FreeRange
         {
             public readonly int Start, Count;

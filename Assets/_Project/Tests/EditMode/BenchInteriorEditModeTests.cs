@@ -114,6 +114,21 @@ namespace TowerOfBabel.World.Tests
         }
 
         [Test]
+        public void BackrestBand_StandsClearOfTheBackrestFace()
+        {
+            // build_bench.py: the backrest's front face is at z = -.24 - (y - .5) * tan 12 deg, and its azure band
+            // runs from y = .82 to .845 and x = -1.1 to 1.1. Its vertices are only at its rounded ends, inside the
+            // outer posts and their bolts (x = 1.12); the backrest's own outline is out at x = 1.18.
+            var mesh = Prefab.GetComponent<Building>().GetStageMesh(ChunkAssetData.CompletedStage);
+            float Offset(Vector3 v) => v.z - (-.24f - (v.y - .5f) * Mathf.Tan(12f * Mathf.Deg2Rad));
+            var band = mesh.vertices.Where(v => Mathf.Abs(v.x) > 1f && Mathf.Abs(v.x) < 1.105f && v.y > .815f && v.y < .85f && Offset(v) > -.02f)
+                .Select(Offset).ToArray();
+            Assert.That(band, Is.Not.Empty);
+            Assert.That(band.Max(), Is.GreaterThan(.01f), "The band stands a centimetre proud; a 6 mm band flickered against the backrest.");
+            Assert.That(band.Min(), Is.LessThan(-.002f), "The band is sunk into the backrest, so no face of it lies flush on the backrest's.");
+        }
+
+        [Test]
         public void SeatPrompt_ReplacesTheBuildPromptOnlyOnceComplete()
         {
             var (building, bench) = SpawnBench(ChunkAssetData.CompletedStage - 1);
