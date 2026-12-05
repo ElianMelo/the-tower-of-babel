@@ -19,7 +19,9 @@ Since 2026-11-04 the detail also includes the **lava lamps**: every lamp sconce 
 
 The **interior** furnishes a floor once its structure and detail are complete. The first floor's interior is an aquarium hall of 92 floor-to-ceiling **aquaria** in six shapes, mostly long curved walls of water, (`TowerAssetType.FishTankColumn` to `FishTankStadium`), laid out between the glass river's rings and spokes. Each tank takes ten steps: steps 1-5 build the tank and steps 6-10 stock it with fish. See [fish tanks](FrutigerAero/Interior/FISH_TANKS.md).
 
-- Tanks are hidden and cannot be built until the floor's structure and detail both reach stage 10. Rolling back either phase withdraws the interior again, near and distant; rolling back the detail leaves the detail itself buildable.
+The same floor also has 80 **viewing benches** (`TowerAssetType.Bench`) in the walkways between the tanks, added on 2026-12-05. Each takes ten steps of Processed Stone. Once complete, players can sit on its three seats. See [benches](FrutigerAero/Interior/BENCHES.md).
+
+- Tanks and benches are hidden and cannot be built until the floor's structure and detail both reach stage 10. Rolling back either phase withdraws the interior again, near and distant; rolling back the detail leaves the detail itself buildable.
 - The floor counts as complete, and the next floor unlocks, only after the interior also reaches stage 10. Floors without interior assets complete after their detail, as before.
 - `ChunkManager.IsPhaseComplete`, `IsPhaseReleased` and `GetFloorPhase` cover all three phases; `InteriorReleaseChanged` fires once per interior release or withdrawal, beside `DetailReleaseChanged`. Server build validation still goes through `CanConstructAsset`.
 - F3 has **Instantly build floor interior** beside the structure and detail cheats.

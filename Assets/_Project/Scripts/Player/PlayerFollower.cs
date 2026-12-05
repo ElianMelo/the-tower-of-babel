@@ -39,7 +39,13 @@ public class PlayerFollower : MonoBehaviour
     [SerializeField, Min(0f)] private float headHiddenBelowDistance = 0.6f;
 
     private readonly RaycastHit[] collisionHits = new RaycastHit[16];
+    [Tooltip("How quickly the eyes follow the head bone while it tracks a pose such as sitting.")]
+    [SerializeField, Min(0.1f)] private float headFollowSharpness = 8f;
+
     private Vector3 localHeadPosition;
+    private Vector3 currentHeadPosition;
+    private Transform headBone;
+    private bool followHeadBone;
     private bool hasResolvedHeadPosition;
     private PlayerVisuals visuals;
     private float targetDistance;
@@ -58,6 +64,8 @@ public class PlayerFollower : MonoBehaviour
     public bool IsThirdPerson => targetDistance > 0f;
     public float MinThirdPersonDistance => minThirdPersonDistance;
     public float MaxThirdPersonDistance => Mathf.Max(minThirdPersonDistance, maxThirdPersonDistance);
+    /// <summary>True while the eyes follow the animated head bone instead of the standing eye height.</summary>
+    public bool IsFollowingHeadBone => followHeadBone;
 
     /// <summary>The camera follower of <paramref name="playerTransform"/> (or of its parent or child), if any.</summary>
     public static PlayerFollower For(Transform playerTransform)
@@ -85,6 +93,12 @@ public class PlayerFollower : MonoBehaviour
     {
         targetDistance = PlayerCameraZoom.Step(targetDistance, scroll, minThirdPersonDistance, MaxThirdPersonDistance, zoomStep);
     }
+
+    /// <summary>
+    /// Makes the eyes follow the animated head bone (for poses such as sitting, where the head drops) or return to
+    /// the standing eye height. The pivot glides between the two.
+    /// </summary>
+    public void SetFollowHeadBone(bool value) => followHeadBone = value;
 
     /// <summary>Jumps straight to <paramref name="distance"/> (0 for first person) without easing.</summary>
     public void SetDistanceImmediate(float distance)
@@ -122,8 +136,14 @@ public class PlayerFollower : MonoBehaviour
         if (!hasResolvedHeadPosition)
             ResolveHeadPosition();
 
-        Pivot = player.TransformPoint(localHeadPosition);
         float deltaTime = Application.isPlaying ? Time.deltaTime : 0f;
+        Vector3 headTarget = followHeadBone && headBone != null
+            ? player.InverseTransformPoint(headBone.position) + Vector3.up * eyeHeightOffset
+            : localHeadPosition;
+        currentHeadPosition = deltaTime > 0f
+            ? Vector3.Lerp(currentHeadPosition, headTarget, 1f - Mathf.Exp(-headFollowSharpness * deltaTime))
+            : headTarget;
+        Pivot = player.TransformPoint(currentHeadPosition);
         currentDistance = Application.isPlaying
             ? PlayerCameraZoom.Approach(currentDistance, targetDistance, zoomSharpness, deltaTime)
             : targetDistance;
@@ -194,12 +214,14 @@ public class PlayerFollower : MonoBehaviour
         Transform head = animator != null && animator.isHuman
             ? animator.GetBoneTransform(HumanBodyBones.Head)
             : FindHeadTransform();
+        headBone = head;
         if (head != null)
         {
             localHeadPosition = player.InverseTransformPoint(head.position);
             localHeadPosition.y += eyeHeightOffset;
         }
 
+        currentHeadPosition = localHeadPosition;
         hasResolvedHeadPosition = true;
     }
 

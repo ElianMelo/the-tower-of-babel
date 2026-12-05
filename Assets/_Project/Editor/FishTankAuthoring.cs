@@ -104,7 +104,7 @@ public static class FishTankAuthoring
         foreach (var type in TowerAssetTypeExtensions.FishTankTypes) chunks.AssetPrefabs.SetPrefab(type, prefabs[type]);
         EditorUtility.SetDirty(generator); EditorUtility.SetDirty(chunks);
         var tanks = generator.BuildInteriorFishTanks();
-        chunks.ReplaceCachedAssets(type => type.IsInterior(), tanks);
+        chunks.ReplaceCachedAssets(type => type.IsFishTank(), tanks);
         EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
         foreach (var legacy in LegacyPaths)
             if (AssetDatabase.LoadMainAssetAtPath(legacy) != null) AssetDatabase.DeleteAsset(legacy);
@@ -113,7 +113,7 @@ public static class FishTankAuthoring
             tanks = tanks.Count,
             byShape = tanks.GroupBy(t => t.AssetType).ToDictionary(g => g.Key.ToString(), g => g.Count()),
             floors = tanks.Select(t => chunks.WorldToChunk(t.Position).FloorIndex).Distinct().ToArray(),
-            cachedTanks = chunks.CachedChunks.Sum(c => c.Assets.Count(a => a.AssetType.IsInterior())),
+            cachedTanks = chunks.CachedChunks.Sum(c => c.Assets.Count(a => a.AssetType.IsFishTank())),
             cachedAssets = chunks.CachedAssetCount
         };
     }
@@ -372,7 +372,7 @@ public static class FishTankAuthoring
         public Vector3[] Vertices; public Vector3[] Normals; public int[] Triangles; public string[] TriangleMaterials;
     }
 
-    private static void ConfigureImporter(string path)
+    internal static void ConfigureImporter(string path)
     {
         var importer = (ModelImporter)AssetImporter.GetAtPath(path) ?? throw new InvalidOperationException($"Run build_fish_tank.py first: {path} is missing.");
         bool changed = !importer.bakeAxisConversion || importer.globalScale != 1 || !importer.useFileScale ||
@@ -520,7 +520,7 @@ public static class FishTankAuthoring
         importer.alphaIsTransparency = false; importer.npotScale = TextureImporterNPOTScale.None; importer.SaveAndReimport();
     }
 
-    private static Material BodyMaterial()
+    internal static Material BodyMaterial()
     {
         var material = AssetDatabase.LoadAssetAtPath<Material>(BodyMaterialPath);
         if (material == null)
@@ -558,14 +558,14 @@ public static class FishTankAuthoring
 
     /// <summary>Keeps every generated mesh as a sub-asset of one file, updating meshes in place so references hold.</summary>
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-    private struct PackedVertex
+    internal struct PackedVertex
     {
         public Vector3 Position;
         public ushort NormalX, NormalY, NormalZ, NormalW;
         public ushort U, V;
     }
 
-    private sealed class MeshStore
+    internal sealed class MeshStore
     {
         private readonly string path; private Mesh container; private readonly Dictionary<string, Mesh> existing;
         private readonly HashSet<string> saved = new();

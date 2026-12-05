@@ -15,7 +15,8 @@ namespace TowerOfBabel.Players
         Process,
         Build,
         Emote,
-        Dance
+        Dance,
+        Sit
     }
 
     [Serializable]

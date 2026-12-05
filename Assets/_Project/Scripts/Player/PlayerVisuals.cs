@@ -25,6 +25,7 @@ namespace TowerOfBabel
     {
         private static readonly int WalkingHash = Animator.StringToHash("Walking");
         private static readonly int RunningHash = Animator.StringToHash("Running");
+        private static readonly int SittingHash = Animator.StringToHash("Sitting");
 
         private static readonly Dictionary<PlayerAnimationTrigger, string> TriggerNames = new()
         {
@@ -48,6 +49,7 @@ namespace TowerOfBabel
         private Vector3 hiddenHeadScale = Vector3.one;
         private bool walking;
         private bool running;
+        private bool sitting;
         private bool actionActive;
         private bool actionCancelableByMovement;
         private PlayerAnimationTrigger pendingTrigger;
@@ -60,6 +62,8 @@ namespace TowerOfBabel
         public PlayerAnimationState CurrentAnimationState { get; private set; } = PlayerAnimationState.Idle;
         public PlayerAnimationTrigger LatestTrigger { get; private set; }
         public uint TriggerSequence { get; private set; }
+        /// <summary>True while the avatar holds the sitting pose on a bench.</summary>
+        public bool IsSitting => sitting;
 
         private bool HasAnimator => animator != null && animator.runtimeAnimatorController != null;
 
@@ -110,6 +114,27 @@ namespace TowerOfBabel
                 CurrentAnimationState = GetLocomotionState();
         }
 
+        /// <summary>
+        /// Holds or releases the sitting pose. Sitting ends any action, stops the walk cycle and reports
+        /// <see cref="PlayerAnimationState.Sit"/> until released; the network copies that state to remote avatars.
+        /// </summary>
+        public void SetSitting(bool value)
+        {
+            if (sitting == value)
+                return;
+
+            ClearPendingTrigger();
+            sitting = value;
+            walking = false;
+            running = false;
+            actionActive = false;
+            actionCancelableByMovement = false;
+            SetBool(WalkingHash, false);
+            SetBool(RunningHash, false);
+            SetBool(SittingHash, value);
+            CurrentAnimationState = GetLocomotionState();
+        }
+
         public void PlayJump() => PlayAction(PlayerAnimationTrigger.Jump, PlayerAnimationState.Jump, false);
 
         public void PlayDigging() => PlayAction(PlayerAnimationTrigger.Digging, PlayerAnimationState.Gather, true);
@@ -141,8 +166,10 @@ namespace TowerOfBabel
         {
             walking = state == PlayerAnimationState.Walk;
             running = state == PlayerAnimationState.Run;
+            sitting = state == PlayerAnimationState.Sit;
             SetBool(WalkingHash, walking);
             SetBool(RunningHash, running);
+            SetBool(SittingHash, sitting);
 
             if (!hasAppliedRemoteTriggerSequence || triggerSequence != lastAppliedRemoteTriggerSequence)
             {
@@ -163,6 +190,7 @@ namespace TowerOfBabel
             ClearPendingTrigger();
             walking = false;
             running = false;
+            sitting = false;
             actionActive = false;
             actionCancelableByMovement = false;
             CurrentAnimationState = PlayerAnimationState.Idle;
@@ -171,6 +199,7 @@ namespace TowerOfBabel
             lastAppliedRemoteTriggerSequence = 0u;
             SetBool(WalkingHash, false);
             SetBool(RunningHash, false);
+            SetBool(SittingHash, false);
             FireTrigger(PlayerAnimationTrigger.CancelAnimation);
         }
 
@@ -252,6 +281,8 @@ namespace TowerOfBabel
 
         private PlayerAnimationState GetLocomotionState()
         {
+            if (sitting)
+                return PlayerAnimationState.Sit;
             if (running)
                 return PlayerAnimationState.Run;
             return walking ? PlayerAnimationState.Walk : PlayerAnimationState.Idle;
@@ -281,6 +312,7 @@ namespace TowerOfBabel
 
             ValidateParameter(parameters, WalkingHash, "Walking", AnimatorControllerParameterType.Bool);
             ValidateParameter(parameters, RunningHash, "Running", AnimatorControllerParameterType.Bool);
+            ValidateParameter(parameters, SittingHash, "Sitting", AnimatorControllerParameterType.Bool);
             foreach (KeyValuePair<PlayerAnimationTrigger, string> entry in TriggerNames)
                 ValidateParameter(parameters, Animator.StringToHash(entry.Value), entry.Value,
                     AnimatorControllerParameterType.Trigger);

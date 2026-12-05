@@ -31,6 +31,8 @@ public class TowerGenerator : MonoBehaviour
     public GameObject[] interiorFishTankObjects = new GameObject[TowerAssetTypeExtensions.FishTankCount];
     [Tooltip("Floors whose interior is furnished with aquaria.")]
     public int[] fishTankFloors = { 0 };
+    [Tooltip("The buildable viewing bench, set in the walkways between the aquaria of every furnished floor.")]
+    public GameObject interiorBenchObject;
 
     public float radius;
     public float pillarAngle;
@@ -247,6 +249,7 @@ public class TowerGenerator : MonoBehaviour
             CreateDetailVines();
             CreateDetailLamps();
             CreateInteriorFishTanks();
+            CreateInteriorBenches();
             // Decoration data survives ConfigureTower's removal of temporary construction objects.
             GetComponent<TowerBushScatter>()?.Generate(this);
         }
@@ -390,6 +393,111 @@ public class TowerGenerator : MonoBehaviour
             var s = parent.lossyScale;
             instance.transform.localScale = new Vector3(1 / s.x, 1 / s.y, 1 / s.z);
         }
+    }
+
+    private void CreateInteriorBenches()
+    {
+        if (interiorBenchObject == null) return;
+        foreach (var bench in BuildInteriorBenches())
+        {
+            var instance = CreateTowerAsset(interiorBenchObject, TowerAssetType.Bench, bench.Position, bench.Rotation, "Interior bench");
+            var s = parent.lossyScale;
+            instance.transform.localScale = new Vector3(1 / s.x, 1 / s.y, 1 / s.z);
+        }
+    }
+
+    /// <summary>Viewing benches for every floor furnished with aquaria, as cached asset data.</summary>
+    public List<ChunkAssetData> BuildInteriorBenches()
+    {
+        var result = new List<ChunkAssetData>();
+        if (fishTankFloors == null || heighIncrease <= 0) return result;
+        foreach (int floor in fishTankFloors.Distinct().OrderBy(f => f))
+        {
+            if (floor < 0 || floor >= levels) continue;
+            float deckY = floor * heighIncrease + .2f, wall = GetWallRadius(floor);
+            var tanks = FishTankPlacements(center, wall, tileDecreaseRate, deckY, unchecked(detailSeed * 31 + floor));
+            foreach (var (position, rotation) in BenchPlacements(center, wall, tileDecreaseRate, deckY, tanks))
+                result.Add(new ChunkAssetData(0, TowerAssetType.Bench, position, rotation, Vector3.one));
+        }
+        return result;
+    }
+
+    /// <summary>Closest a bench's footprint (with its sitters' legs) may come to a tank's footprint, in metres.</summary>
+    public const float BenchTankClearance = .6f;
+
+    /// <summary>
+    /// Footprint samples of the viewing bench in bench space (x along the bench, y toward its front): the pedestals,
+    /// seat and reclined backrest, plus the strip in front where sitters' legs and feet rest.
+    /// </summary>
+    public static Vector2[] BenchFootprint()
+    {
+        var points = new List<Vector2>();
+        for (float x = -1.25f; x <= 1.251f; x += .25f)
+            for (float y = -.375f; y <= .751f; y += .225f)
+                points.Add(new Vector2(x, y));
+        return points.ToArray();
+    }
+
+    /// <summary>
+    /// The viewing benches of an aquarium floor. They stand in the walkways between the tank rows, each facing a wall
+    /// of water (or the hex) on the row in front of it: single benches in the inner band, and back-to-back pairs that
+    /// watch both neighbouring rows where the walkway is wide enough. Each quarter of the deck repeats the same 20
+    /// benches. A bench is left out if its footprint, including the legs of its sitters, touches a river channel or
+    /// comes within <see cref="BenchTankClearance"/> of a tank's footprint.
+    /// </summary>
+    public static List<(Vector3 position, Quaternion rotation)> BenchPlacements(Vector2 towerCenter, float wallRadius,
+        float tileDepth, float deckY, IReadOnlyList<(TowerAssetType type, Vector3 position, Quaternion rotation)> tanks)
+    {
+        const float firstFloorWall = 93f, pairOffset = .42f;
+        float scale = wallRadius / firstFloorWall;
+        var result = new List<(Vector3, Quaternion)>();
+        // (ring radius, angle within the quarter, which way it faces: +1 outward, -1 inward, 0 a back-to-back pair)
+        var pattern = new (float radius, float angle, int facing)[]
+        {
+            // Inner band: between the central pool's arc row and the middle river ring.
+            (27.75f, 28f, 1), (27.75f, 45f, -1), (27.75f, 62f, 1),
+            (36.25f, 26.5f, 0), (36.25f, 45f, 1), (36.25f, 63.5f, 0),
+            // Outer band: back-to-back pairs between the rows of long arcs.
+            (59f, 21f, 0), (59f, 45f, 0), (59f, 69f, 0),
+            (68f, 19f, 0), (68f, 45f, 0), (68f, 71f, 0),
+        };
+        var tankSamples = new List<Vector2>();
+        foreach (var (type, position, rotation) in tanks ?? System.Array.Empty<(TowerAssetType, Vector3, Quaternion)>())
+            foreach (var p in FishTankFootprint(type))
+            {
+                Vector3 w = position + rotation * new Vector3(p.x, 0, p.y);
+                tankSamples.Add(new Vector2(w.x, w.z));
+            }
+        var footprint = BenchFootprint();
+        bool Clear(Vector2 local, Vector2 forward)
+        {
+            var right = new Vector2(forward.y, -forward.x);
+            foreach (var p in footprint)
+            {
+                Vector2 q = local + right * p.x + forward * p.y;
+                if (q.magnitude + 1f > wallRadius || GlassWaterFloorLayout.IsChannel(q, wallRadius, tileDepth)) return false;
+                Vector2 world = towerCenter + q;
+                foreach (var t in tankSamples)
+                    if ((t - world).sqrMagnitude < BenchTankClearance * BenchTankClearance) return false;
+            }
+            return true;
+        }
+        void Add(Vector2 local, Vector2 forward)
+        {
+            if (!Clear(local, forward)) return;
+            Vector2 world = towerCenter + local;
+            result.Add((new Vector3(world.x, deckY, world.y), Quaternion.LookRotation(new Vector3(forward.x, 0, forward.y), Vector3.up)));
+        }
+        for (int quarter = 0; quarter < 4; quarter++)
+            foreach (var (baseRadius, baseAngle, facing) in pattern)
+            {
+                float angle = (quarter * 90f + baseAngle) * Mathf.Deg2Rad, radius = baseRadius * scale;
+                var outward = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                if (facing != 0) { Add(outward * radius, outward * facing); continue; }
+                Add(outward * (radius + pairOffset), outward);
+                Add(outward * (radius - pairOffset), -outward);
+            }
+        return result;
     }
 
     /// <summary>Interior aquaria for every configured floor, as cached asset data.</summary>
@@ -626,6 +734,7 @@ public class TowerGenerator : MonoBehaviour
             TowerAssetType.Pillar => pillarObject,
             TowerAssetType.Arch => archObject,
             TowerAssetType.LavaLamp => detailLavaLampObject,
+            TowerAssetType.Bench => interiorBenchObject,
             _ when assetType.IsFishTank() =>
                 interiorFishTankObjects != null && assetType.FishTankIndex() < interiorFishTankObjects.Length ? interiorFishTankObjects[assetType.FishTankIndex()] : null,
             _ when assetType.IsVine() =>

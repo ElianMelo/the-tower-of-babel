@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 7138229148698594190}
   - component: {fileID: 8609680022187994733}
   - component: {fileID: 6599453912671359001}
+  - component: {fileID: 6143566312403025698}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -203,6 +204,7 @@ MonoBehaviour:
   triggerInteraction: 1
   promptFormat: '{0}'
   playerStateMachine: {fileID: 6599453912671359001}
+  constructionScanRadius: 15
 --- !u!114 &8609680022187994733
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -230,6 +232,20 @@ MonoBehaviour:
   playerController: {fileID: 2894762465757621355}
   mouseRotator: {fileID: 0}
   playerVisuals: {fileID: 0}
+--- !u!114 &6143566312403025698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6915237880834966091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab4ca871f27ec864fad194f61c67e7e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TowerOfBabel.Gameplay::TowerOfBabel.PlayerSeating
+  settleDuration: 0.3
+  standUpMoveThreshold: 0.2
 --- !u!1001 &5356968984818107954
 PrefabInstance:
   m_ObjectHideFlags: 0

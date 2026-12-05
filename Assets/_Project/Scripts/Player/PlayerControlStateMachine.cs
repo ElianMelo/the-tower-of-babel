@@ -7,7 +7,9 @@ public enum PlayerControlState : byte
     Locked,
     Interacting = 1,
     Gathering = Interacting,
-    Moving = 2
+    Moving = 2,
+    /// <summary>Sitting on a bench: no walking, the camera stays free.</summary>
+    Seated = 3
 }
 
 [DisallowMultipleComponent]
@@ -21,6 +23,7 @@ public sealed class PlayerControlStateMachine : MonoBehaviour
     private bool interacting;
     private bool useGatheringAnimation;
     private bool modalInputLocked;
+    private bool seated;
 
     public PlayerControlState CurrentState { get; private set; } = PlayerControlState.Locked;
     public bool CanScanConstruction => connected && !modalInputLocked;
@@ -29,6 +32,7 @@ public sealed class PlayerControlStateMachine : MonoBehaviour
     /// <summary>Turning and zooming the camera: also during gathering, processing and building.</summary>
     public bool CanLook => CurrentState != PlayerControlState.Locked && !modalInputLocked;
     public bool IsModalInputLocked => modalInputLocked;
+    public bool IsSeated => seated;
     public event Action InteractionInterrupted;
     public event Action GatheringInterrupted
     {
@@ -63,7 +67,7 @@ public sealed class PlayerControlStateMachine : MonoBehaviour
 
     public bool BeginInteraction(bool playGatheringAnimation = false)
     {
-        if (!connected || interacting || modalInputLocked)
+        if (!connected || interacting || modalInputLocked || seated)
             return false;
 
         interacting = true;
@@ -83,6 +87,16 @@ public sealed class PlayerControlStateMachine : MonoBehaviour
         EvaluateState();
     }
 
+    /// <summary>Holds the player on a bench seat (see <see cref="TowerOfBabel.PlayerSeating"/>).</summary>
+    public void SetSeated(bool value)
+    {
+        if (seated == value)
+            return;
+
+        seated = value;
+        EvaluateState();
+    }
+
     public void SetModalInputLocked(bool locked)
     {
         if (modalInputLocked == locked)
@@ -96,7 +110,9 @@ public sealed class PlayerControlStateMachine : MonoBehaviour
     {
         PlayerControlState state = !connected
             ? PlayerControlState.Locked
-            : interacting ? PlayerControlState.Interacting : PlayerControlState.Moving;
+            : interacting ? PlayerControlState.Interacting
+            : seated ? PlayerControlState.Seated
+            : PlayerControlState.Moving;
         ApplyState(state);
     }
 
@@ -108,7 +124,8 @@ public sealed class PlayerControlStateMachine : MonoBehaviour
 
         if (state == PlayerControlState.Interacting && useGatheringAnimation)
             playerVisuals?.PlayDigging();
-        else if (previousState == PlayerControlState.Interacting)
+        else if (previousState == PlayerControlState.Interacting && state != PlayerControlState.Seated)
+            // Sitting down hands over to the sitting pose; cancelling would blend through the idle first.
             playerVisuals?.CancelAnimation();
 
         StateChanged?.Invoke(state);

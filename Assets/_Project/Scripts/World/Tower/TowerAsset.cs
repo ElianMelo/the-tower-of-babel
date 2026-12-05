@@ -34,7 +34,9 @@ namespace TowerOfBabel.World.Tower
         FishTankBubbleStack = 20,
         FishTankArcInner = 21,
         FishTankArcOuter = 22,
-        FishTankStadium = 23
+        FishTankStadium = 23,
+        // A pearl viewing bench set in the walkways before the aquaria. Players can sit on it once it is complete.
+        Bench = 24
     }
 
     /// <summary>
@@ -62,6 +64,8 @@ namespace TowerOfBabel.World.Tower
         [SerializeField] private GameObject lavaLamp;
         [Tooltip("One prefab per interior aquarium shape, in TowerAssetType order.")]
         [SerializeField] private GameObject[] fishTanks = new GameObject[TowerAssetTypeExtensions.FishTankCount];
+        [Tooltip("The buildable viewing bench of the interior phase.")]
+        [SerializeField] private GameObject bench;
 
         public bool IsComplete => floor != null && stair != null && pillar != null && arch != null;
 
@@ -75,6 +79,7 @@ namespace TowerOfBabel.World.Tower
                 TowerAssetType.Arch => arch,
                 TowerAssetType.GlassWaterFloor => glassWaterFloor,
                 TowerAssetType.LavaLamp => lavaLamp,
+                TowerAssetType.Bench => bench,
                 _ when assetType.IsFishTank() => fishTanks != null && assetType.FishTankIndex() < fishTanks.Length ? fishTanks[assetType.FishTankIndex()] : null,
                 _ when assetType.IsVine() => vines != null && assetType.VineIndex() < vines.Length ? vines[assetType.VineIndex()] : null,
                 _ => null
@@ -102,6 +107,9 @@ namespace TowerOfBabel.World.Tower
                     break;
                 case TowerAssetType.LavaLamp:
                     lavaLamp = prefab;
+                    break;
+                case TowerAssetType.Bench:
+                    bench = prefab;
                     break;
                 case var tank when tank.IsFishTank():
                     if (fishTanks == null || fishTanks.Length < TowerAssetTypeExtensions.FishTankCount)
@@ -145,8 +153,8 @@ namespace TowerOfBabel.World.Tower
             TowerAssetType.FishTankColumn, TowerAssetType.FishTankHex, TowerAssetType.FishTankBubbleStack,
             TowerAssetType.FishTankArcInner, TowerAssetType.FishTankArcOuter, TowerAssetType.FishTankStadium
         };
-        /// <summary>Every interior-phase type: the aquarium shapes.</summary>
-        public static readonly TowerAssetType[] InteriorTypes = FishTankTypes;
+        /// <summary>Every interior-phase type: the aquarium shapes, then the viewing bench.</summary>
+        public static readonly TowerAssetType[] InteriorTypes = FishTankTypes.Append(TowerAssetType.Bench).ToArray();
         /// <summary>Every type withheld until an earlier phase completes: the detail types, then the interior types.</summary>
         public static readonly TowerAssetType[] GatedTypes = DetailTypes.Concat(InteriorTypes).ToArray();
         public const int PhaseCount = (int)TowerConstructionPhase.Interior + 1;
@@ -155,7 +163,7 @@ namespace TowerOfBabel.World.Tower
         public static bool IsDetail(this TowerAssetType type) => type.IsVine() || type == TowerAssetType.LavaLamp;
         public static bool IsFishTank(this TowerAssetType type) => type >= TowerAssetType.FishTankColumn && type <= TowerAssetType.FishTankStadium;
         public static int FishTankIndex(this TowerAssetType type) => type - TowerAssetType.FishTankColumn;
-        public static bool IsInterior(this TowerAssetType type) => type.IsFishTank();
+        public static bool IsInterior(this TowerAssetType type) => type.IsFishTank() || type == TowerAssetType.Bench;
         /// <summary>True for every type that waits on an earlier phase: detail and interior.</summary>
         public static bool IsGated(this TowerAssetType type) => type.Phase() != TowerConstructionPhase.Structure;
         public static TowerConstructionPhase Phase(this TowerAssetType type) =>

@@ -44,6 +44,8 @@ namespace TowerOfBabel.Buildings
         private byte currentStage;
         private AeroInteractionMotion interactionMotion;
         private PillarConstructionMotion constructionMotion;
+        private Bench bench;
+        private bool benchResolved;
         private bool isBound;
         private bool interactionFocused;
         private bool scanHighlighted;
@@ -248,6 +250,7 @@ namespace TowerOfBabel.Buildings
                 meshFilter.sharedMesh = mesh;
             if (TryGetComponent<GlassWaterFloorLight>(out var river)) river.RefreshPresentation();
             if (TryGetComponent<FishTank>(out var tank)) tank.ApplyStage(stage);
+            if (bench != null) bench.ApplyStage(stage);
         }
 
         private void ResolveReferences()
@@ -260,6 +263,12 @@ namespace TowerOfBabel.Buildings
                 outline = GetComponent<TowerOfBabel.Outline>();
             if (constructionMotion == null)
                 constructionMotion = GetComponent<PillarConstructionMotion>();
+            if (!benchResolved)
+            {
+                // A viewing bench keeps its sit prompt on a child, apart from the build prompt.
+                bench = GetComponentInChildren<Bench>(true);
+                benchResolved = true;
+            }
         }
 
         private void RestoreVisualPosition()

@@ -38,6 +38,7 @@ namespace TowerOfBabel.Resources.Interaction
         private IServerAuthoritativeInteractable authoritativeInteractable;
         private bool serverRejected;
         private InteractionMovementCancel movementCancel;
+        private PlayerSeating seating;
         private readonly RaycastHit[] targetHits = new RaycastHit[16];
 
         private void Awake()
@@ -64,6 +65,12 @@ namespace TowerOfBabel.Resources.Interaction
             RefreshConstructionScan();
             if (TowerOfBabel.Settings.GameInput.ScanPressed)
                 ScanNearbyConstruction();
+            // Seated on a bench: the seat owns the input (any move, jump or interact stands up), so nothing is targeted.
+            if (activeInteraction == null && (seating != null || TryGetComponent(out seating)) && seating.BlocksInteraction)
+            {
+                ClearTarget();
+                return;
+            }
             if (activeInteraction != null)
             {
                 UpdateActiveInteraction();
