@@ -157,7 +157,8 @@ namespace TowerOfBabel.Resources.Tests
                 var animator=prefab.GetComponentInChildren<Animator>(true);
                 Assert.That(animator.avatar.isValid,Is.True,path);
                 Assert.That(AssetDatabase.GetAssetPath(animator.runtimeAnimatorController),Does.Contain("FrutigirGirl"));
-                Assert.That(prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length,Is.EqualTo(19));
+                // Body, 18 accessories and the generated hair scalp cap.
+                Assert.That(prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length,Is.EqualTo(20));
                 Assert.That(AssetDatabase.GetDependencies(path,true),Does.Not.Contain("Assets/_Project/Animations/PlayerAnimator.controller"));
                 foreach(var skin in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 { Assert.That(skin.sharedMesh.boneWeights.Length,Is.EqualTo(skin.sharedMesh.vertexCount),skin.name); Assert.That(skin.bones.All(b=>b!=null),Is.True); }

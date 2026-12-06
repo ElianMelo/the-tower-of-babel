@@ -69,6 +69,35 @@ Local and remote players now use `Assets/_Project/Prefabs/Player/FrutigirGirl.pr
 
 The supplied idle FBX contains the exact matching skinned body. The complete model's hair, headphones, gloves, and ring are bound to that skeleton. Materials use the supplied textures; generated meshes, materials, avatar, clips, and controller live under `Assets/_Project/Models/FrutigirGirl/Generated/`.
 
+**Hair** (`FrutigirGirlHair`, run by **Tower of Babel/Player/Install FrutigirGirl**). The supplied hair is NURBS strands styled on the T-pose, with the curls draped over the raised right arm, no material of its own (URP's grey default) and no hair over the back of the skull.
+
+- The `Hair` material is a near-black navy with a soft sheen.
+- A `HairScalp` shell, cut from the body's head skin behind the hairline, covers the back of the head.
+- Every strand reaching below 1.40 m (bind pose) gets a 6-segment joint chain (`HairJoint_*`). It is rooted on the scalp, or on the nearest joint of the strand it hangs from, linked outward from the head. The bangs and side cap stay rigid.
+- `HairPhysics` (on the avatar root) swings the chains after animation. It uses gravity, verlet inertia and a weak pull toward the styled shape.
+- Strands growing from the scalp keep their first segment exactly as styled (it lies on the head); only the rest swings.
+- Collision:
+  - Capsules sit at about the skin (fitted to the 60–65th percentile of the body's distance from each bone): head, neck, torso, pelvis, clavicles, upper arms, forearms, thighs, calves, and 12 around the float ring.
+  - Points along each segment collide as well as the joints. A strand counts as 2.2 cm thick.
+  - Clipping, measured against the baked body over idle, walk and run poses:
+    - outside the head: about 7.5% of moving-hair vertices before, about 1.3% now;
+    - the head: no deeper than the hair is modelled (the supplied strands already dip ~1.4 cm into the skull, hidden by the scalp).
+- Hair settles at once on spawn and after a teleport. It runs on local and remote avatars, splitting each frame into equal steps of at most 1/60 s. Segment lengths come from the authored joint offsets. The hair pauses while the local head is hidden for first person, and settles again when the head is shown.
+- Defaults (`HairPhysics.Default*`, written to the prefab on every install):
+  - stiffness .015 at the root, with 25% of that at the tip;
+  - damping .2;
+  - follow motion .9: 90% of the head's own travel carries the hair outright, so only the rest is felt as inertia.
+- Measured on a half-second run at 5 m/s followed by a stop:
+
+  | Tuning | Lag while running | Tip speed 0.5–1 s after the stop |
+  |---|---|---|
+  | No follow motion | 1.3 m | 10.7 m/s |
+  | Too stiff (stiffness .02, follow .95) | 0.12 m | 0.07 m/s |
+  | Now | 0.36 m | 0.26 m/s |
+
+  Follow motion below .9 let strands slip off the shoulder with 5+ m/s snaps after a stop.
+- `AnimationPreviewSheet` settles the hair on every sampled pose.
+
 Idle and walk use their supplied clips; running reuses walk at a faster rate. All six dance/emote states and the jump state use the supplied jump clip. Generic head-bone support is included for local head hiding and camera following. Original animation trigger values remain compatible with player snapshot replication.
 
 Use **Tower of Babel → UI → Apply Compact Menu Revision** to update the compact layouts in place, or **Tower of Babel → Player → Install FrutigirGirl** to rebuild the character assets. The character builder verifies the source body's topology before binding accessories.

@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using TowerOfBabel.Players;
 using UnityEditor;
@@ -178,6 +179,71 @@ namespace TowerOfBabel.Resources.Tests
                 visuals.PlayJump();
                 Step(animator, .15f); yield return null;
                 Assert.That(Describe(animator), Does.Contain("Jump01 - Begin").Or.Contain("Fall01"));
+            }
+            finally { Object.Destroy(avatar); }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator HairSpawnedInFirstPersonHangsWhenTheHeadIsShown()
+        {
+            var avatar = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath));
+            try
+            {
+                var hair = avatar.GetComponent<HairPhysics>();
+                Transform head = avatar.GetComponentsInChildren<Transform>().First(t => t.name == "Bip001 Head");
+                head.localScale = Vector3.zero; // As PlayerVisuals hides the local head for the first-person camera.
+                for (int i = 0; i < 5; i++) yield return null;
+                head.localScale = Vector3.one; // Zoomed out to third person.
+                for (int i = 0; i < 5; i++) yield return null;
+
+                float scale = avatar.transform.lossyScale.y, drop = 0;
+                for (int s = 0; s < hair.StrandCount; s++)
+                {
+                    Transform[] joints = hair.Joints(s);
+                    for (int j = 1; j < joints.Length; j++)
+                    {
+                        float authored = joints[j].localPosition.magnitude * scale;
+                        Assert.That(Vector3.Distance(joints[j].position, joints[j - 1].position), Is.EqualTo(authored).Within(authored * .05f), joints[j].name);
+                    }
+                    drop += hair.StyledPosition(s, joints.Length - 1).y - hair.JointPosition(s, joints.Length - 1).y;
+                }
+                Assert.That(drop / hair.StrandCount, Is.GreaterThan(.05f), "The hair hangs once the head is shown.");
+            }
+            finally { Object.Destroy(avatar); }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator HairSettlesOnSpawnAndTrailsWhenTheAvatarMoves()
+        {
+            var avatar = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath));
+            try
+            {
+                var hair = avatar.GetComponent<HairPhysics>();
+                Assert.That(hair, Is.Not.Null);
+                for (int i = 0; i < 5; i++) yield return null;
+                float drop = 0;
+                for (int s = 0; s < hair.StrandCount; s++)
+                {
+                    int tip = hair.Joints(s).Length - 1;
+                    Vector3 p = hair.JointPosition(s, tip);
+                    Assert.That(float.IsNaN(p.x + p.y + p.z), Is.False);
+                    drop += hair.StyledPosition(s, tip).y - p.y;
+                }
+                Assert.That(drop / hair.StrandCount, Is.GreaterThan(.05f), "Spawned hair is already hanging, not in its T-pose styling.");
+
+                // Run forward: the hair lags behind the head.
+                Transform head = avatar.GetComponentsInChildren<Transform>().First(t => t.name == "Bip001 Head");
+                Vector3 startTip = hair.JointPosition(0, hair.Joints(0).Length - 1) - head.position;
+                for (int i = 0; i < 10; i++)
+                {
+                    avatar.transform.position += avatar.transform.forward * .1f;
+                    yield return null;
+                }
+                Vector3 movedTip = hair.JointPosition(0, hair.Joints(0).Length - 1) - head.position;
+                Assert.That(Vector3.Dot(movedTip - startTip, avatar.transform.forward), Is.LessThan(-.005f), "The strand trails behind.");
+                foreach (var joint in hair.Joints(0)) Assert.That(float.IsNaN(joint.position.x), Is.False);
             }
             finally { Object.Destroy(avatar); }
             yield return null;

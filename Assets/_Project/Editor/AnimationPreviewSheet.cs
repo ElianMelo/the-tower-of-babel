@@ -14,7 +14,6 @@ public static class AnimationPreviewSheet
 {
     public const string OutputRoot = "_Screenshots-and-previews-to-delete/animations";
     private const int Cell = 220;
-
     /// <summary>Renders <paramref name="clipPaths"/> (FBX or .anim) at <paramref name="columns"/> evenly spaced moments.</summary>
     public static string Render(string name, IList<string> clipPaths, int columns = 5, float yaw = 35f, Avatar avatarOverride = null,
         TowerOfBabel.HeldTool tool = TowerOfBabel.HeldTool.None, bool leftHand = false)
@@ -69,6 +68,9 @@ public static class AnimationPreviewSheet
                         // Pose the held tool in the sampled hand, as PlayerToolHolder does after animation in play.
                         var holder = character.GetComponent<TowerOfBabel.PlayerToolHolder>();
                         if (holder != null) holder.Hold(tool, leftHand);
+                        // Let the hair settle on the sampled pose, as it would while the pose is held in play.
+                        var hair = character.GetComponent<TowerOfBabel.HairPhysics>();
+                        if (hair != null) hair.Settle();
                         playable.Destroy();
                     }
                     preview.BeginStaticPreview(new Rect(0, 0, Cell, Cell));
