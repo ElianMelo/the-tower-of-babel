@@ -322,9 +322,17 @@ public static class PlayerAnimatorBuilder
                 entry = State(machine, trigger + "_Begin", L.Load(pair.Value.Begin), new Vector2(x, y));
                 ToAfter(entry, loop, 1f, .15f);
             }
+            AnimatorState then = null;
+            if (pair.Value.Then != null)
+            {
+                // A two-clip cycle (lift, then heave) alternates until the action is cancelled.
+                then = State(machine, trigger + "_Then", L.Load(pair.Value.Then), new Vector2(x + 460, y));
+                ToAfter(loop, then, 1f, .15f);
+                ToAfter(then, loop, 1f, .15f);
+            }
             // One-shot clips repeat until the action is cancelled.
-            if (!loopClip.isLooping) ToAfter(loop, loop, 1f, .15f);
-            foreach (var state in entry == loop ? new[] { loop } : new[] { entry, loop })
+            else if (!loopClip.isLooping) ToAfter(loop, loop, 1f, .15f);
+            foreach (var state in new[] { entry, loop, then }.Where(s => s != null).Distinct())
             {
                 if (!mirror) continue;
                 state.mirrorParameterActive = true;

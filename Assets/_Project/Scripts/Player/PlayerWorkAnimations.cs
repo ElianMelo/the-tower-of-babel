@@ -36,6 +36,17 @@ namespace TowerOfBabel
             return leftHanded ? PlayerAnimationTriggers.Mirrored(trigger) : trigger;
         }
 
+        /// <summary>Pickaxe swing for a rock node: two-handed at the ground and overhead, one-handed in between.</summary>
+        public static PlayerAnimationTrigger Mine(ReachHeight reach, bool leftHanded = false)
+        {
+            var trigger = (PlayerAnimationTrigger)((byte)PlayerAnimationTrigger.MineGround + (byte)reach);
+            return leftHanded ? PlayerAnimationTriggers.Mirrored(trigger) : trigger;
+        }
+
+        /// <summary>Rock is mined with the pickaxe; everything else is picked by hand.</summary>
+        public static bool IsRock(Resources.ResourceType type) =>
+            type is Resources.ResourceType.Stone or Resources.ResourceType.IronStone;
+
         public static PlayerAnimationTrigger Process(ProcessorMachineAnimation.ProcessKind kind) =>
             (PlayerAnimationTrigger)((byte)PlayerAnimationTrigger.ProcessCrush + (byte)kind);
 
@@ -46,6 +57,10 @@ namespace TowerOfBabel
         /// <summary>Gather animation for a resource node at <paramref name="target"/>.</summary>
         public static PlayerAnimationTrigger GatherFor(Transform actor, Vector3 feet, Vector3 target) =>
             Gather(ClassifyReach(target.y - feet.y), IsOnLeft(actor, target));
+
+        /// <summary>Pickaxe swing for a rock node at <paramref name="target"/>.</summary>
+        public static PlayerAnimationTrigger MineFor(Transform actor, Vector3 feet, Vector3 target) =>
+            Mine(ClassifyReach(target.y - feet.y), IsOnLeft(actor, target));
 
         /// <summary>True when <paramref name="target"/> is clearly to the left of where <paramref name="actor"/> faces.</summary>
         public static bool IsOnLeft(Transform actor, Vector3 target)

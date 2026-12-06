@@ -7,7 +7,7 @@ Avatar:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: FrutigirGirlAvatar
-  m_AvatarSize: 17824
+  m_AvatarSize: 18040
   m_Avatar:
     serializedVersion: 3
     m_AvatarSkeleton:
@@ -159,7 +159,11 @@ Avatar:
           m_AxesId: -1
         - m_ParentId: 0
           m_AxesId: -1
-        m_ID: 000000003d6cbca629d2f1fdaf0d9eb951bcaaf62abbe39952286f5e3cea7f8ee6c15d57bea7691096843f334a870984b294a636a6a1a2f18a827d71589f198a6a48e5efa55e8bde1f2adfa84f9905ee55efd0bb891ad8df5628fc204df25c47334bd1463cfd87a824d3b999a57bd631254c7e663cce356506eeb2afa9510163b79702ffb01c334b33eec848d1331a48751932a052fef4f1773e1313e65267612c683ee63d272eb27062601635d9c728253aa24eca33698f5f0cbca04c1b47905c036ef846bd456e5406cb6cff960a66caa03a6bdf5ffcf6da7e4378974258dd1e87161a9c1d6ce1324c7736ae5d721e8a218ce53070857ca640820b05d5e69593e5e1e229b4e87bbf84ef0c2e99509cb8a957eb5d20908b71419e65e771991244e4fd8c
+        - m_ParentId: 0
+          m_AxesId: -1
+        - m_ParentId: 0
+          m_AxesId: -1
+        m_ID: 000000003d6cbca629d2f1fdaf0d9eb951bcaaf62abbe39952286f5e3cea7f8ee6c15d57bea7691096843f334a870984b294a636a6a1a2f18a827d71589f198a6a48e5efa55e8bde1f2adfa84f9905ee55efd0bb891ad8df5628fc204df25c47334bd1463cfd87a824d3b999a57bd631254c7e663cce356506eeb2afa9510163b79702ffb01c334b33eec848d1331a48751932a052fef4f1773e1313e65267612c683ee63d272eb27062601635d9c728253aa24eca33698f5f0cbca04c1b47905c036ef846bd456e5406cb6cff960a66caa03a6bdf5ffcf6da7e4378974258dd1e87161a9c1d6ce1324c7736ae5d721e8a218ce53070857ca640820b05d5e69593e5e1e229b4e87bbf84ef0c2e99509cb8a957eb5d20908b71419e65e771991244e4fd8c008f59d9fad2dc30
         m_AxesArray: []
     m_AvatarSkeletonPose:
       data:
@@ -329,6 +333,12 @@ Avatar:
         - t: {x: -0, y: 0, z: 0}
           q: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
           s: {x: 100, y: 100, z: 100}
+        - t: {x: 0, y: 0, z: 0}
+          q: {x: 0, y: 0, z: 0, w: 1}
+          s: {x: 1, y: 1, z: 1}
+        - t: {x: 0, y: 0, z: 0}
+          q: {x: 0, y: 0, z: 0, w: 1}
+          s: {x: 1, y: 1, z: 1}
         - t: {x: 0, y: 0, z: 0}
           q: {x: 0, y: 0, z: 0, w: 1}
           s: {x: 1, y: 1, z: 1}
@@ -605,7 +615,13 @@ Avatar:
         - t: {x: 0, y: 0, z: 0}
           q: {x: 0, y: 0, z: 0, w: 1}
           s: {x: 1, y: 1, z: 1}
-    m_SkeletonNameIDArray: 000000003d6cbca666128758432c30c58c1d124d3fe2c6a8281088d9d0cbd1f2677ece74d4811a91c37354e08ccc354d70159f67ca4496fe52322aa7d5350134b349f3d923992b46339d60123cee1e3c86bf17a5a5ad67657ddf0525c78e0cbc1ffc6efcbe8c280e04dd219789cc698bffbd331745ec3a8e2a590d15382b7258827a7bc1ff56dcba30763e3d09834d9e8e84660d50d0f1bdc8faf77fd0046276675f7905dd0e709c46346501266e621c9c3f6b85fc656c98e53d4f375f6c46ae6a556befa40c542e1e5d5db7c9c00f71639a1561d9cb1cf8da7e4378974258dd1e87161a9c1d6ce1324c7736ae5d721e8a218ce53070857ca640820b05d5e69593e5e1e229b4e87bbf84ef0c2e99509cb8a957eb5d20908b71419e65e771991244e4fd8c
+        - t: {x: 0, y: 0, z: 0}
+          q: {x: 0, y: 0, z: 0, w: 1}
+          s: {x: 1, y: 1, z: 1}
+        - t: {x: 0, y: 0, z: 0}
+          q: {x: 0, y: 0, z: 0, w: 1}
+          s: {x: 1, y: 1, z: 1}
+    m_SkeletonNameIDArray: 000000003d6cbca666128758432c30c58c1d124d3fe2c6a8281088d9d0cbd1f2677ece74d4811a91c37354e08ccc354d70159f67ca4496fe52322aa7d5350134b349f3d923992b46339d60123cee1e3c86bf17a5a5ad67657ddf0525c78e0cbc1ffc6efcbe8c280e04dd219789cc698bffbd331745ec3a8e2a590d15382b7258827a7bc1ff56dcba30763e3d09834d9e8e84660d50d0f1bdc8faf77fd0046276675f7905dd0e709c46346501266e621c9c3f6b85fc656c98e53d4f375f6c46ae6a556befa40c542e1e5d5db7c9c00f71639a1561d9cb1cf8da7e4378974258dd1e87161a9c1d6ce1324c7736ae5d721e8a218ce53070857ca640820b05d5e69593e5e1e229b4e87bbf84ef0c2e99509cb8a957eb5d20908b71419e65e771991244e4fd8c008f59d9fad2dc30
     m_Human:
       data:
         serializedVersion: 2
@@ -1347,7 +1363,7 @@ Avatar:
         m_HasRightHand: 1
         m_HasTDoF: 0
     m_HumanSkeletonIndexArray: 0100000002000000030000000400000005000000060000000700000008000000090000000a0000000b0000000c0000000d0000000e0000000f000000100000001100000012000000130000001400000015000000160000001700000018000000190000001a0000001b0000001c0000001d0000001e0000001f000000200000002100000022000000230000002400000025000000260000002700000028000000290000002a0000002b0000002c0000002d0000002e0000002f000000300000003100000032000000330000003400000035000000
-    m_HumanSkeletonReverseIndexArray: ffffffff000000000100000002000000030000000400000005000000060000000700000008000000090000000a0000000b0000000c0000000d0000000e0000000f000000100000001100000012000000130000001400000015000000160000001700000018000000190000001a0000001b0000001c0000001d0000001e0000001f000000200000002100000022000000230000002400000025000000260000002700000028000000290000002a0000002b0000002c0000002d0000002e0000002f0000003000000031000000320000003300000034000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+    m_HumanSkeletonReverseIndexArray: ffffffff000000000100000002000000030000000400000005000000060000000700000008000000090000000a0000000b0000000c0000000d0000000e0000000f000000100000001100000012000000130000001400000015000000160000001700000018000000190000001a0000001b0000001c0000001d0000001e0000001f000000200000002100000022000000230000002400000025000000260000002700000028000000290000002a0000002b0000002c0000002d0000002e0000002f0000003000000031000000320000003300000034000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
     m_RootMotionBoneIndex: -1
     m_RootMotionBoneX:
       t: {x: 0, y: 0, z: 0}
@@ -1411,6 +1427,7 @@ Avatar:
     2947739142: Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001 Spine2/Bip001
       L Clavicle/Bip001 L UpperArm/Bip001 L Forearm/Bip001 L Hand/Bip001 L Finger4
     913787954: Luva.001
+    3646525184: Hammer
     1319254565: Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001 Spine2/Bip001
       R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/Bip001 R Hand/Bip001 R Finger1/Bip001
       R Finger11/Bip001 R Finger12
@@ -1464,6 +1481,7 @@ Avatar:
       L Toe0
     4167959388: Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001 Spine2/Bip001
       R Clavicle/Bip001 R UpperArm/Bip001 R Forearm/Bip001 R Hand/Bip001 R Finger3
+    819778298: Pickaxe
     2797366333: Bip001
     4024780906: Bip001/Bip001 Pelvis/Bip001 Spine/Bip001 Spine1/Bip001 Spine2/Bip001
       L Clavicle/Bip001 L UpperArm/Bip001 L Forearm
@@ -2279,6 +2297,16 @@ Avatar:
       m_Rotation: {x: 0, y: 0, z: 0, w: 1}
       m_Scale: {x: 1, y: 1, z: 1}
     - m_Name: NurbsPath.014
+      m_ParentName: 
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Rotation: {x: 0, y: 0, z: 0, w: 1}
+      m_Scale: {x: 1, y: 1, z: 1}
+    - m_Name: Hammer
+      m_ParentName: 
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Rotation: {x: 0, y: 0, z: 0, w: 1}
+      m_Scale: {x: 1, y: 1, z: 1}
+    - m_Name: Pickaxe
       m_ParentName: 
       m_Position: {x: 0, y: 0, z: 0}
       m_Rotation: {x: 0, y: 0, z: 0, w: 1}

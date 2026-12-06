@@ -114,22 +114,62 @@ namespace TowerOfBabel.Resources.Tests
             Assert.That(((IInteractionAnimation)processor).SelectInteractionAnimation(null, Vector3.zero), Is.EqualTo(expected));
         }
 
-        [Test]
-        public void Resource_PicksTheGatherAnimationFromTheNodesHeightAndSide()
+        [TestCase("Stone", PlayerAnimationTrigger.MineGround)]
+        [TestCase("IronStone", PlayerAnimationTrigger.MineGround)]
+        [TestCase("Sand", PlayerAnimationTrigger.GatherGround)]
+        [TestCase("Grass", PlayerAnimationTrigger.GatherGround)]
+        public void Resource_MinesRockAndPicksOtherNodesByHeightAndSide(string prefab, PlayerAnimationTrigger ground)
         {
-            var node = Make((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Resources/Stone.prefab")));
+            var node = Make((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/Resources/{prefab}.prefab")));
             var resource = node.GetComponentInChildren<Resource>(true);
             var actor = Make(new GameObject("Actor")).transform;
             Vector3 target = resource.FeedbackPosition;
             actor.position = target - Vector3.forward * 1.2f;
             IInteractionAnimation select = resource;
-            Assert.That(select.SelectInteractionAnimation(actor, target - Vector3.up * .1f), Is.EqualTo(PlayerAnimationTrigger.GatherGround));
-            Assert.That(select.SelectInteractionAnimation(actor, target - Vector3.up * .5f), Is.EqualTo(PlayerAnimationTrigger.GatherKnee));
-            Assert.That(select.SelectInteractionAnimation(actor, target - Vector3.up * 1.1f), Is.EqualTo(PlayerAnimationTrigger.GatherChest));
-            Assert.That(select.SelectInteractionAnimation(actor, target - Vector3.up * 1.7f), Is.EqualTo(PlayerAnimationTrigger.GatherHead));
+            PlayerAnimationTrigger Band(int reach) => (PlayerAnimationTrigger)((byte)ground + reach);
+            Assert.That(select.SelectInteractionAnimation(actor, target - Vector3.up * .1f), Is.EqualTo(Band(0)));
+            Assert.That(select.SelectInteractionAnimation(actor, target - Vector3.up * .5f), Is.EqualTo(Band(1)));
+            Assert.That(select.SelectInteractionAnimation(actor, target - Vector3.up * 1.1f), Is.EqualTo(Band(2)));
+            Assert.That(select.SelectInteractionAnimation(actor, target - Vector3.up * 1.7f), Is.EqualTo(Band(3)));
             actor.position = target - Vector3.forward * 1.2f + Vector3.right;
             Assert.That(select.SelectInteractionAnimation(actor, target - Vector3.up * 1.1f),
-                Is.EqualTo(PlayerAnimationTriggers.Mirrored(PlayerAnimationTrigger.GatherChest)), "A node on the left uses the left hand.");
+                Is.EqualTo(PlayerAnimationTriggers.Mirrored(Band(2))), "A node on the left uses the left hand.");
+            bool rock = PlayerWorkAnimations.IsRock(resource.Definition.ResourceType);
+            Assert.That(rock, Is.EqualTo(ground == PlayerAnimationTrigger.MineGround));
+            Assert.That(PlayerAnimationTriggers.ToolFor(select.SelectInteractionAnimation(actor, target)),
+                Is.EqualTo(rock ? HeldTool.Pickaxe : HeldTool.None), "Rock is mined with the pickaxe; other nodes by hand.");
+        }
+
+        [Test]
+        public void Mine_MapsEveryReachIsGatheringAndMirrors()
+        {
+            var mines = new[] { PlayerAnimationTrigger.MineGround, PlayerAnimationTrigger.MineKnee, PlayerAnimationTrigger.MineChest, PlayerAnimationTrigger.MineHead };
+            for (int i = 0; i < 4; i++)
+            {
+                var reach = (ReachHeight)i;
+                Assert.That(PlayerWorkAnimations.Mine(reach), Is.EqualTo(mines[i]));
+                Assert.That(PlayerAnimationTriggers.IsMining(mines[i]), Is.True);
+                Assert.That(PlayerAnimationTriggers.IsWork(mines[i]), Is.True);
+                Assert.That(PlayerAnimationTriggers.StateFor(mines[i]), Is.EqualTo(PlayerAnimationState.Gather));
+                var left = PlayerWorkAnimations.Mine(reach, true);
+                Assert.That(PlayerAnimationTriggers.IsMirrored(left) && PlayerAnimationTriggers.IsMining(left), Is.True);
+                Assert.That(PlayerAnimationTriggers.IsMining(PlayerWorkAnimations.Gather(reach)), Is.False);
+            }
+        }
+
+        [Test]
+        public void ToolFor_HammerForBuildingAndTheAnvilPickaxeForMiningOtherwiseNone()
+        {
+            foreach (var trigger in System.Enum.GetValues(typeof(PlayerAnimationTrigger)).Cast<PlayerAnimationTrigger>())
+            {
+                var category = PlayerAnimationTriggers.Category(trigger);
+                var expected = category == PlayerAnimationCategory.Build || trigger == PlayerAnimationTrigger.ProcessSmelt ? HeldTool.Hammer
+                    : PlayerAnimationTriggers.IsMining(trigger) ? HeldTool.Pickaxe : HeldTool.None;
+                Assert.That(PlayerAnimationTriggers.ToolFor(trigger), Is.EqualTo(expected), trigger.ToString());
+                Assert.That(PlayerAnimationTriggers.ToolFor(PlayerAnimationTriggers.Mirrored(trigger)), Is.EqualTo(expected), "Mirrored " + trigger);
+            }
+            Assert.That(PlayerAnimationTriggers.ToolFor(PlayerAnimationTrigger.ProcessCrush), Is.EqualTo(HeldTool.None), "The crusher is fed by hand.");
+            Assert.That(PlayerAnimationTriggers.ToolFor(PlayerWorkAnimations.Process(ProcessKind.Smelt)), Is.EqualTo(HeldTool.Hammer), "The smelter forges on the anvil with the hammer.");
         }
 
         [Test]
@@ -271,7 +311,7 @@ namespace TowerOfBabel.Resources.Tests
             var machine = Controller.layers[0].stateMachine;
             var actions = System.Enum.GetValues(typeof(PlayerAnimationTrigger)).Cast<PlayerAnimationTrigger>()
                 .Where(t => PlayerAnimationTriggers.IsWork(t) || PlayerAnimationTriggers.IsDance(t)).ToArray();
-            Assert.That(actions.Length, Is.EqualTo(4 + 4 + 7 + 10));
+            Assert.That(actions.Length, Is.EqualTo(4 + 4 + 4 + 7 + 10));
             foreach (var trigger in actions)
             {
                 var enter = machine.anyStateTransitions.Where(t => t.conditions.Any(c =>
@@ -292,14 +332,31 @@ namespace TowerOfBabel.Resources.Tests
             Assert.That(ClipPath(State("GatherGround").motion), Does.Contain("Gathering03"));
             Assert.That(ClipPath(State("GatherKnee").motion), Does.Contain("Gathering02"));
             Assert.That(ClipPath(State("GatherChest").motion), Does.Contain("Gathering01"));
+            Assert.That(ClipPath(State("MineGround").motion), Does.Contain("Mining01 - Loop Ground"));
+            Assert.That(ClipPath(State("MineKnee").motion), Does.Contain("MiningOneHand01_R - Ground"));
+            Assert.That(ClipPath(State("MineChest").motion), Does.Contain("MiningOneHand01_R - Wall"));
+            Assert.That(ClipPath(State("MineHead").motion), Does.Contain("Mining01 - Loop Wall"));
             var processClips = actions.Where(t => PlayerAnimationTriggers.Category(t) == PlayerAnimationCategory.Process)
                 .Select(t => AssetDatabase.GetAssetPath(State(t.ToString()).motion));
             Assert.That(processClips, Is.Unique, "Each machine has its own motion.");
+            Assert.That(processClips, Has.None.Contain("/Mining/"), "Pickaxe swings belong to rock nodes, not to machines.");
 
             var cancel = machine.anyStateTransitions.Single(t => t.conditions.Any(c => c.parameter == PlayerVisuals.CancelParameter));
             Assert.That(cancel.destinationState.name, Is.EqualTo("Idle"));
             Assert.That(cancel.conditions.Any(c => c.parameter == PlayerVisuals.SittingParameter && c.mode == AnimatorConditionMode.IfNot), Is.True,
                 "Cancelling never knocks a seated player out of the pose.");
+        }
+
+        [Test]
+        public void Crusher_LiftsAStoneAndHeavesItInOverAndOver()
+        {
+            var lift = State("ProcessCrush"); var heave = State("ProcessCrush_Then");
+            Assert.That(ClipPath(lift.motion), Does.Contain("Work/Carry/HumanF@Carry01_PickUp01"));
+            Assert.That(ClipPath(heave.motion), Does.Contain("Work/Carry/HumanF@Carry01_Drop01"));
+            Assert.That(lift.transitions.Any(t => t.destinationState == heave && t.hasExitTime), Is.True, "Lift, then heave.");
+            Assert.That(heave.transitions.Any(t => t.destinationState == lift && t.hasExitTime), Is.True, "Heave, then lift the next stone.");
+            Assert.That(lift.transitions.Any(t => t.destinationState == lift), Is.False);
+            Assert.That(lift.mirrorParameterActive || heave.mirrorParameterActive, Is.False, "Machines are not mirrored.");
         }
 
         [Test]

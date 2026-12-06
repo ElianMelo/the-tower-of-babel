@@ -15,7 +15,9 @@ with its length, whether it loops, and which game feature uses it.
 | `Editor/AnimationPreviewSheet.cs` | Contact sheets of clips, written to `_Screenshots-and-previews-to-delete/animations/`. |
 | `Scripts/Player/PlayerVisuals.cs` | Runtime driver: locomotion blend, actions, idle moves, relaxing, sitting, jump, and hand-lift IK. |
 | `Scripts/Player/PlayerAnimationTrigger.cs` | The replicated trigger byte. Bit 7 means mirrored (left-handed). |
-| `Scripts/Player/PlayerWorkAnimations.cs` | Picks the build, gather and process animation from the target. Also holds the dance list. |
+| `Scripts/Player/PlayerWorkAnimations.cs` | Picks the build, gather, mining and process animation from the target. Also holds the dance list. |
+| `Scripts/Player/PlayerToolHolder.cs` | Shows the hammer or pickaxe in the hand while an action needs it (see [Held tools](#held-tools)). |
+| `Editor/ToolAuthoring.cs` | **Tower of Babel/Player/Tools/Install hammer and pickaxe**: tool materials, model import, and the tools on the avatar. |
 
 `FrutigirGirlBuilder.Build` (the full character rebuild) and `BenchAuthoring.BuildSitting` both finish by calling
 `PlayerAnimatorBuilder.BuildAll`. Re-run the menu item after changing clips in the library.
@@ -46,17 +48,21 @@ Holding Sprint still speeds up god-mode flight.
 
 ## Work animations
 
-All work actions loop until the interaction ends. Build and gather clips are mirrored when the target is more than
-0.15 m to the player's left (`PlayerWorkAnimations.IsOnLeft`).
+All work actions loop until the interaction ends. Build, gather and mining clips are mirrored when the target is more
+than 0.15 m to the player's left (`PlayerWorkAnimations.IsOnLeft`).
+
+Rock nodes (`Stone`, `IronStone`; `PlayerWorkAnimations.IsRock`) are **mined** with the pickaxe (triggers
+`MineGround`–`MineHead`, 24–27, still in the gather range so they report the `Gather` state). Every other node is
+picked by hand.
 
 **Reach bands** use the target's height above the player's feet (`ClassifyReach`):
 
-| Band | Height | Build (target: top of the current stage mesh) | Gather (target: the resource's feedback point) |
-|---|---|---|---|
-| Ground | < 0.30 m | `HammeringGround01_R` (kneeling) | `Gathering03` (kneeling pick) |
-| Knee | 0.30 – 0.80 m | `HammeringGround01_R`, hands lifted 0.25 m | `Gathering02` (squatting pick) |
-| Chest | 0.80 – 1.45 m | `HammeringTable01_R`, hands lifted 0.10 m | `Gathering01` (standing pick) |
-| Head | ≥ 1.45 m | `HammeringWall01_R`, hands lifted 0.25 m | `Gathering01`, hands lifted 0.30 m |
+| Band | Height | Build (target: top of the current stage mesh) | Gather (target: the resource's feedback point) | Mine (rock nodes) |
+|---|---|---|---|---|
+| Ground | < 0.30 m | `HammeringGround01_R` (kneeling) | `Gathering03` (kneeling pick) | `Mining01 - Loop Ground` (two-handed) |
+| Knee | 0.30 – 0.80 m | `HammeringGround01_R`, hands lifted 0.25 m | `Gathering02` (squatting pick) | `MiningOneHand01_R - Ground` |
+| Chest | 0.80 – 1.45 m | `HammeringTable01_R`, hands lifted 0.10 m | `Gathering01` (standing pick) | `MiningOneHand01_R - Wall` |
+| Head | ≥ 1.45 m | `HammeringWall01_R`, hands lifted 0.25 m | `Gathering01`, hands lifted 0.30 m | `Mining01 - Loop Wall` (two-handed), hands lifted 0.15 m |
 
 The hand lift is applied with IK (`PlayerAnimationTriggers.HandLift`), so local and remote avatars match.
 
@@ -64,13 +70,35 @@ The hand lift is applied with IK (`PlayerAnimationTriggers.HandLift`), so local 
 
 | Kind | Machines | Animation |
 |---|---|---|
-| Crush | Stone Processor | Mining (pick strikes on the ground) |
+| Crush | Stone Processor | Feeding the hopper: `Carry01_PickUp01` (lift a stone from the pile) then `Carry01_Drop01` (heave it in), cycled |
 | Melt | Glass Furnace | Opening (working a heavy door) |
 | Mill | River Mill | Farming with a plow (pushing a bar) |
 | Press | Water Press | Skinning at a table (pressing down) |
 | Spin | Wind Condenser (Silk Turbine) | Fishing pull-out (reeling) |
 | Grow | Grass Planter | Watering |
-| Smelt | Iron Smelter | Hammering at an anvil |
+| Smelt | Iron Smelter | Hammering at an anvil, hammer in hand |
+
+An action whose `ActionClips` has a `Then` clip holds a two-clip cycle (`<Trigger>` ↔ `<Trigger>_Then`) instead of
+looping one clip; the crusher uses it.
+
+## Held tools
+
+`PlayerToolHolder` (on the avatar, next to `PlayerVisuals`) shows the **hammer** for every build action and for
+forging at the Iron Smelter's anvil (`ProcessSmelt`), and the **pickaxe** for every mining action, and hides both otherwise (`PlayerAnimationTriggers.ToolFor`). It reads
+`PlayerVisuals.CurrentAction`, so remote avatars show the same tool from the replicated trigger.
+
+The tools are children of the avatar root, not of a hand bone. Each `LateUpdate` (after animation and IK) the held one
+is posed from the hand: the handle runs along the knuckle line from little finger to index finger (head on the thumb
+side), the striking end faces the way the knuckles point from the wrist, and the grip sits 2.2 cm into the palm. The
+same rule works for the left hand, so mirrored actions hold the tool in the left hand.
+
+The models are lofted in Blender by `Tools/BuildingAero/build_tools.py` (run with
+`blender_socket_client.py build_tools.py` against the Blender MCP add-on); it exports
+`Assets/_Project/Models/Tools/Hammer.fbx` and `Pickaxe.fbx` and renders review images to
+`_Screenshots-and-previews-to-delete/Tools/<round>/`. Tool space: origin at the grip, Unity +Y up the handle, +Z the
+striking direction. After re-exporting, run **Tower of Babel/Player/Tools/Install hammer and pickaxe**.
+`FrutigirGirlBuilder` re-attaches the tools whenever it rebuilds the avatar. `AnimationPreviewSheet.Render` takes a
+`HeldTool` to draw a tool in the hand.
 
 ## Idle, relaxing and sitting
 

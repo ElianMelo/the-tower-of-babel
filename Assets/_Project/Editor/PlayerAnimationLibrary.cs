@@ -20,11 +20,15 @@ public static class PlayerAnimationLibrary
     public const string PackRoot = "Assets/Kevin Iglesias/Human Animations/Animations";
     public const string CatalogPath = "Documentation/Animation/ANIMATION_CATALOG.md";
 
-    /// <summary>A work, dance or jump action: an optional lead-in clip, then a clip held (looped) until cancelled.</summary>
+    /// <summary>
+    /// A work, dance or jump action: an optional lead-in clip, then a clip held (looped) until cancelled. With
+    /// <see cref="Then"/>, the hold is a two-clip cycle instead: Loop, Then, Loop, Then...
+    /// </summary>
     public readonly struct ActionClips
     {
-        public readonly string Begin, Loop, Description;
-        public ActionClips(string loop, string description, string begin = null) { Loop = loop; Description = description; Begin = begin; }
+        public readonly string Begin, Loop, Then, Description;
+        public ActionClips(string loop, string description, string begin = null, string then = null)
+        { Loop = loop; Description = description; Begin = begin; Then = then; }
     }
 
     /// <summary>Directional locomotion clip and the direction it travels (x right, y forward; scaled by measured speed).</summary>
@@ -102,7 +106,13 @@ public static class PlayerAnimationLibrary
         { PlayerAnimationTrigger.GatherChest, new("Work/Gathering/Gathering01", "Stand and pick at chest height") },
         { PlayerAnimationTrigger.GatherHead, new("Work/Gathering/Gathering01", "Reach up and pick overhead") },
 
-        { PlayerAnimationTrigger.ProcessCrush, new("Work/Mining/Mining01 - Loop Ground", "Crusher: pound the stone down", "Work/Mining/Mining - Begin") },
+        // Rock is mined with the pickaxe: two-handed swings at the ground and overhead, one-handed in between.
+        { PlayerAnimationTrigger.MineGround, new("Work/Mining/Mining01 - Loop Ground", "Swing the pickaxe two-handed into rock at the feet", "Work/Mining/Mining - Begin") },
+        { PlayerAnimationTrigger.MineKnee, new("Work/Mining/MiningOneHand01_R - Ground", "Chip at knee-high rock with a one-handed pickaxe") },
+        { PlayerAnimationTrigger.MineChest, new("Work/Mining/MiningOneHand01_R - Wall", "Chip at a chest-high rock face with a one-handed pickaxe") },
+        { PlayerAnimationTrigger.MineHead, new("Work/Mining/Mining01 - Loop Wall", "Swing the pickaxe two-handed into rock overhead", "Work/Mining/Mining - Begin") },
+
+        { PlayerAnimationTrigger.ProcessCrush, new("Work/Carry/Carry01_PickUp01", "Crusher: lift a stone from the pile and heave it into the hopper", then: "Work/Carry/Carry01_Drop01") },
         { PlayerAnimationTrigger.ProcessMelt, new("Misc/Opening/Opening01 - Loop", "Furnace: tend the furnace door", "Misc/Opening/Opening01 - Begin") },
         { PlayerAnimationTrigger.ProcessMill, new("Work/Farming/FarmingWithPlow01_R - Loop", "Mill: push the mill bar", "Work/Farming/FarmingWithPlow01_R - Begin") },
         { PlayerAnimationTrigger.ProcessPress, new("Work/Skinning/SkinningTable01_R - Loop", "Press: work the press bed", "Work/Skinning/SkinningTable01_R - Begin") },
@@ -162,6 +172,7 @@ public static class PlayerAnimationLibrary
         {
             if (pair.Value.Begin != null) yield return (pair.Value.Begin, $"{pair.Key} (lead-in)");
             yield return (pair.Value.Loop, pair.Key.ToString());
+            if (pair.Value.Then != null) yield return (pair.Value.Then, $"{pair.Key} (cycle)");
         }
     }
 

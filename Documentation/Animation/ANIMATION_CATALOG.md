@@ -5,7 +5,7 @@ Do not edit by hand; see [ANIMATION_SYSTEM.md](ANIMATION_SYSTEM.md) for how the 
 
 Source: Kevin Iglesias *Human Animations* (`Assets/Kevin Iglesias/Human Animations/Animations`), 709 female clips, mirrored by a male set (`HumanM@`, same folders except `Misc/Opening` is `Misc/Open`). Clip ids below drop the `HumanF@` prefix; `PlayerAnimationLibrary.PathOf(id, body)` resolves them. `[RM]` clips carry root motion and are the speed reference for their in-place twins.
 
-The game uses 94 of these clips.
+The game uses 99 of these clips.
 
 ## Combat/1H
 
@@ -988,9 +988,9 @@ The game uses 94 of these clips.
 
 | Clip | Length (s) | Loops | Male | Used by |
 |---|---:|:---:|:---:|---|
-| `Carry01_Drop01` | 1.33 |  | yes |  |
+| `Carry01_Drop01` | 1.33 |  | yes | ProcessCrush (cycle) |
 | `Carry01_Idle01` | 2.70 | yes | yes |  |
-| `Carry01_PickUp01` | 1.13 |  | yes |  |
+| `Carry01_PickUp01` | 1.13 |  | yes | ProcessCrush |
 
 ## Work/Chopping
 
@@ -1064,14 +1064,14 @@ The game uses 94 of these clips.
 
 | Clip | Length (s) | Loops | Male | Used by |
 |---|---:|:---:|:---:|---|
-| `Mining - Begin` | 0.50 |  | yes | ProcessCrush (lead-in) |
+| `Mining - Begin` | 0.50 |  | yes | MineGround (lead-in); MineHead (lead-in) |
 | `Mining - Stop` | 0.57 |  | yes |  |
-| `Mining01 - Loop Ground` | 1.67 | yes | yes | ProcessCrush |
-| `Mining01 - Loop Wall` | 1.67 | yes | yes |  |
+| `Mining01 - Loop Ground` | 1.67 | yes | yes | MineGround |
+| `Mining01 - Loop Wall` | 1.67 | yes | yes | MineHead |
 | `MiningOneHand01_L - Ground` | 0.97 | yes | yes |  |
 | `MiningOneHand01_L - Wall` | 0.97 | yes | yes |  |
-| `MiningOneHand01_R - Ground` | 0.97 | yes | yes |  |
-| `MiningOneHand01_R - Wall` | 0.97 | yes | yes |  |
+| `MiningOneHand01_R - Ground` | 0.97 | yes | yes | MineKnee |
+| `MiningOneHand01_R - Wall` | 0.97 | yes | yes | MineChest |
 
 ## Work/Seeding
 

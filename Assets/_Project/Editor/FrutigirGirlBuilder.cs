@@ -93,6 +93,7 @@ public static class FrutigirGirlBuilder
             animator.avatar=FrutigirGirlHumanoid.BuildAvatar(root);
             var visuals=root.GetComponent<PlayerVisuals>(); if(visuals==null) visuals=root.AddComponent<PlayerVisuals>();
             Set(visuals,"animator",animator);
+            if(AssetDatabase.LoadAssetAtPath<GameObject>(ToolAuthoring.HammerModel)!=null) ToolAuthoring.AttachTools(root);
             root.transform.localPosition=new(0,-1.09f,0); root.transform.localRotation=Quaternion.identity; root.transform.localScale=Vector3.one*1.2f;
             PrefabUtility.SaveAsPrefabAsset(root,PrefabPath);
         }

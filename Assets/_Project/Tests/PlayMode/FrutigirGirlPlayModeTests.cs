@@ -93,6 +93,64 @@ namespace TowerOfBabel.Resources.Tests
         }
 
         [UnityTest]
+        public IEnumerator ToolsAppearForBuildingAndMiningAndTheCrusherIsFedByHand()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            var avatar = Object.Instantiate(prefab); var remote = Object.Instantiate(prefab);
+            try
+            {
+                yield return null;
+                var visuals = avatar.GetComponent<PlayerVisuals>(); var animator = avatar.GetComponent<Animator>();
+                var tools = avatar.GetComponent<PlayerToolHolder>();
+                Assert.That(tools.Hammer.gameObject.activeSelf || tools.Pickaxe.gameObject.activeSelf, Is.False);
+
+                visuals.PlayWork(PlayerAnimationTrigger.BuildChest);
+                yield return null; yield return null;
+                Assert.That(tools.Current, Is.EqualTo(HeldTool.Hammer), "The hammer is in hand from the lead-in on.");
+                Step(animator, 3f); yield return null; yield return null;
+                AssertState(animator, "BuildChest");
+                Assert.That(tools.Current, Is.EqualTo(HeldTool.Hammer));
+                Assert.That(tools.Hammer.gameObject.activeSelf && !tools.Pickaxe.gameObject.activeSelf, Is.True);
+                Assert.That(Vector3.Distance(tools.Hammer.position, animator.GetBoneTransform(HumanBodyBones.RightHand).position), Is.LessThan(.2f));
+
+                visuals.PlayWork(PlayerWorkAnimations.Mine(ReachHeight.Chest, true));
+                yield return null; Step(animator, .6f); yield return null; yield return null;
+                AssertState(animator, "MineChest");
+                Assert.That(tools.Current, Is.EqualTo(HeldTool.Pickaxe));
+                Assert.That(tools.InLeftHand, Is.True, "Mirrored swings hold the pickaxe in the left hand.");
+                Assert.That(Vector3.Distance(tools.Pickaxe.position, animator.GetBoneTransform(HumanBodyBones.LeftHand).position), Is.LessThan(.2f));
+
+                // A remote copy shows the same tool from the replicated trigger.
+                var replicated = remote.GetComponent<PlayerVisuals>();
+                replicated.ApplyNetworkAnimation(PlayerAnimationState.Gather, visuals.LatestTrigger, visuals.TriggerSequence);
+                yield return null; yield return null;
+                Assert.That(remote.GetComponent<PlayerToolHolder>().Current, Is.EqualTo(HeldTool.Pickaxe));
+
+                visuals.CancelAnimation();
+                Step(animator, .4f); yield return null; yield return null;
+                Assert.That(tools.Current, Is.EqualTo(HeldTool.None));
+                Assert.That(tools.Hammer.gameObject.activeSelf || tools.Pickaxe.gameObject.activeSelf, Is.False);
+
+                visuals.PlayWork(PlayerAnimationTrigger.ProcessCrush);
+                Step(animator, .4f); yield return null;
+                AssertState(animator, "ProcessCrush");
+                Assert.That(Describe(animator), Does.Contain("Carry01_PickUp01"));
+                Step(animator, 1.6f); yield return null;
+                Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("ProcessCrush_Then") || animator.GetNextAnimatorStateInfo(0).IsName("ProcessCrush_Then"),
+                    Is.True, $"After lifting the stone it is heaved in ({Describe(animator)}).");
+                Assert.That(tools.Current, Is.EqualTo(HeldTool.None), "The crusher is fed by hand.");
+
+                visuals.PlayWork(PlayerAnimationTrigger.ProcessSmelt);
+                yield return null; Step(animator, 3f); yield return null; yield return null;
+                AssertState(animator, "ProcessSmelt");
+                Assert.That(tools.Current, Is.EqualTo(HeldTool.Hammer), "The smelter forges on the anvil with the hammer.");
+                Assert.That(tools.InLeftHand, Is.False, "Machines are not mirrored.");
+            }
+            finally { Object.Destroy(avatar); Object.Destroy(remote); }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator SittingHoldsThroughCancelAndIdleMovesPlay()
         {
             var avatar = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath));

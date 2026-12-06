@@ -33,9 +33,14 @@ namespace TowerOfBabel.Resources
         }
 
         public string ObjectName => gameObject.name;
-        /// <summary>Kneel, squat, pick or reach up depending on how high the node is; mirrored for nodes on the left.</summary>
+        /// <summary>
+        /// Rock is mined with the pickaxe; other nodes are picked by hand (kneel, squat, pick or reach up). Either way the
+        /// motion follows how high the node is and is mirrored for nodes on the left.
+        /// </summary>
         public PlayerAnimationTrigger SelectInteractionAnimation(Transform actor, Vector3 feet) =>
-            PlayerWorkAnimations.GatherFor(actor, feet, FeedbackPosition);
+            definition != null && PlayerWorkAnimations.IsRock(definition.ResourceType)
+                ? PlayerWorkAnimations.MineFor(actor, feet, FeedbackPosition)
+                : PlayerWorkAnimations.GatherFor(actor, feet, FeedbackPosition);
         public string DetailText => definition != null ? definition.DisplayName : "Undefined Resource";
         public Color DetailColor => isCoolingDown ? CooldownColor : AvailableColor;
         public string PromptText => CanInteract ? "Press 'E'" : "Unavailable";

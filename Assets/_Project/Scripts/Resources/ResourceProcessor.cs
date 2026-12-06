@@ -60,7 +60,7 @@ namespace TowerOfBabel.Resources
             && NetworkResourceService.Instance.CanExchangeLocal(sourceResource.ResourceType, EffectiveSourceAmount,
                 targetResource.ResourceType, EffectiveTargetAmount);
 
-        /// <summary>Each machine has its own motion: pounding, tending the furnace, pushing the mill bar, and so on.</summary>
+        /// <summary>Each machine has its own motion: heaving stone into the crusher, tending the furnace, pushing the mill bar, and so on.</summary>
         public PlayerAnimationTrigger SelectInteractionAnimation(Transform actor, Vector3 feet) =>
             PlayerWorkAnimations.Process(Machine != null ? Machine.Process : ProcessorMachineAnimation.ProcessKind.Crush);
         public void BeginInteraction(GameObject interactor) => Machine?.BeginWork();

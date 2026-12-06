@@ -25,6 +25,11 @@ namespace TowerOfBabel
         GatherKnee = 21,
         GatherChest = 22,
         GatherHead = 23,
+        // Mining rock with the pickaxe, by the same reach bands (still gathering, so it mirrors and reports Gather).
+        MineGround = 24,
+        MineKnee = 25,
+        MineChest = 26,
+        MineHead = 27,
 
         // Processing, one per machine process kind (30-39), in ProcessorMachineAnimation.ProcessKind order.
         ProcessCrush = 30,
@@ -49,6 +54,9 @@ namespace TowerOfBabel
     }
 
     public enum PlayerAnimationCategory : byte { None, System, Build, Gather, Process, Dance }
+
+    /// <summary>The tool an avatar holds while an action plays.</summary>
+    public enum HeldTool : byte { None, Hammer, Pickaxe }
 
     /// <summary>Classification and presentation data shared by the local avatar, remote avatars and the animator builder.</summary>
     public static class PlayerAnimationTriggers
@@ -108,8 +116,22 @@ namespace TowerOfBabel
             PlayerAnimationTrigger.BuildChest => .1f,
             PlayerAnimationTrigger.BuildHead => .25f,
             PlayerAnimationTrigger.GatherHead => .3f,
+            PlayerAnimationTrigger.MineHead => .15f,
             _ => 0f
         };
+
+        /// <summary>True for the pickaxe swings used on rock nodes.</summary>
+        public static bool IsMining(PlayerAnimationTrigger trigger) =>
+            WithoutMirror(trigger) is >= PlayerAnimationTrigger.MineGround and <= PlayerAnimationTrigger.MineHead;
+
+        /// <summary>
+        /// The hammer for every build step and for forging at the smelter's anvil, the pickaxe for mining rock, empty
+        /// hands otherwise.
+        /// </summary>
+        public static HeldTool ToolFor(PlayerAnimationTrigger trigger) =>
+            Category(trigger) == PlayerAnimationCategory.Build || WithoutMirror(trigger) == PlayerAnimationTrigger.ProcessSmelt ? HeldTool.Hammer
+            : IsMining(trigger) ? HeldTool.Pickaxe
+            : HeldTool.None;
 
         /// <summary>Walking off cancels everything but the jump.</summary>
         public static bool IsCancelableByMovement(PlayerAnimationTrigger trigger) =>

@@ -16,7 +16,8 @@ public static class AnimationPreviewSheet
     private const int Cell = 220;
 
     /// <summary>Renders <paramref name="clipPaths"/> (FBX or .anim) at <paramref name="columns"/> evenly spaced moments.</summary>
-    public static string Render(string name, IList<string> clipPaths, int columns = 5, float yaw = 35f, Avatar avatarOverride = null)
+    public static string Render(string name, IList<string> clipPaths, int columns = 5, float yaw = 35f, Avatar avatarOverride = null,
+        TowerOfBabel.HeldTool tool = TowerOfBabel.HeldTool.None, bool leftHand = false)
     {
         var clips = clipPaths.Select(p => Load(p) ?? throw new System.ArgumentException("No clip at " + p)).ToList();
         var sheet = new Texture2D(Cell * columns, Cell * clips.Count, TextureFormat.RGB24, false);
@@ -65,6 +66,9 @@ public static class AnimationPreviewSheet
                         graph.Evaluate();
                         animator.enabled = false;
                         character.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                        // Pose the held tool in the sampled hand, as PlayerToolHolder does after animation in play.
+                        var holder = character.GetComponent<TowerOfBabel.PlayerToolHolder>();
+                        if (holder != null) holder.Hold(tool, leftHand);
                         playable.Destroy();
                     }
                     preview.BeginStaticPreview(new Rect(0, 0, Cell, Cell));
