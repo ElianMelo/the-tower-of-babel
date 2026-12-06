@@ -133,6 +133,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "FreeLook",
+                    "type": "Button",
+                    "id": "a6da69ef-5bdb-4a7c-9445-ae985cdbb48c",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "ToggleCursor",
                     "type": "Button",
                     "id": "523e802c-4f3c-4e93-b69b-e9b3dced1a75",
@@ -634,6 +643,17 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Scan",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "d7a5e26f-cab5-464e-96b3-755e24e344ab",
+                    "path": "<Mouse>/rightButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "FreeLook",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

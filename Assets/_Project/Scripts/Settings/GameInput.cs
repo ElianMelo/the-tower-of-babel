@@ -52,6 +52,7 @@ namespace TowerOfBabel.Settings
             new("Descend", "Fly down (god mode)", "Movement", "Descend", null, "<Keyboard>/leftCtrl"),
             new("Interact", "Interact / build / gather", "Actions", "Interact", null, "<Keyboard>/e"),
             new("Scan", "Scan nearby construction", "Actions", "Scan", null, "<Keyboard>/1"),
+            new("FreeLook", "Free look (hold): turn the camera, not the player", "Actions", "FreeLook", null, "<Mouse>/rightButton"),
             new("ToggleCursor", "Show or hide the mouse cursor", "Actions", "ToggleCursor", null, "<Keyboard>/backquote"),
             new("Inventory", "Inventory", "Menus", "Inventory", null, "<Keyboard>/i"),
             new("Upgrade", "Upgrades", "Menus", "Upgrade", null, "<Keyboard>/tab"),
@@ -69,7 +70,7 @@ namespace TowerOfBabel.Settings
 
         private static InputActionAsset asset, supplement;
         private static bool resolved;
-        private static InputAction move, jump, sprint, descend, interact, scan, toggleCursor, settings, cheatMenu, graphicsPanel, startHost, joinGame;
+        private static InputAction move, jump, sprint, descend, interact, scan, freeLook, toggleCursor, settings, cheatMenu, graphicsPanel, startHost, joinGame;
 
         /// <summary>Raised when a key was remapped or the defaults were restored.</summary>
         public static event Action BindingsChanged;
@@ -87,6 +88,8 @@ namespace TowerOfBabel.Settings
         public static bool DescendHeld => Held(ref descend);
         public static bool InteractPressed => Pressed(ref interact);
         public static bool ScanPressed => Pressed(ref scan);
+        /// <summary>Held: the mouse turns the camera around the player while the player keeps facing the same way.</summary>
+        public static bool FreeLookHeld => Held(ref freeLook);
         public static bool ToggleCursorPressed => Pressed(ref toggleCursor);
         public static bool SettingsPressed => Pressed(ref settings);
         public static bool CheatMenuPressed => Pressed(ref cheatMenu);
@@ -177,7 +180,7 @@ namespace TowerOfBabel.Settings
                 binding.Action = action; binding.Index = index;
             }
             move = Table[0].Action; jump = Find("Jump").Action; sprint = Find("Sprint").Action; descend = Find("Descend").Action;
-            interact = Find("Interact").Action; scan = Find("Scan").Action; toggleCursor = Find("ToggleCursor").Action;
+            interact = Find("Interact").Action; scan = Find("Scan").Action; freeLook = Find("FreeLook").Action; toggleCursor = Find("ToggleCursor").Action;
             settings = Find("Settings").Action; cheatMenu = Find("CheatMenu").Action; graphicsPanel = Find("GraphicsPanel").Action;
             startHost = Find("StartHost").Action; joinGame = Find("JoinGame").Action;
             LoadOverrides(GameSettings.Current.bindingOverrides, false);

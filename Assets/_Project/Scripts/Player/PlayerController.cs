@@ -71,6 +71,7 @@ public class PlayerController : MonoBehaviour, IPlayerControlLock
     private bool controlsLocked;
     private bool isSprinting;
     private bool runToggled;
+    private MouseRotator freeLookCamera;
 
     /// <summary>Running is a toggle: each Sprint (Shift) press switches between walking and running.</summary>
     public bool IsRunToggled => runToggled;
@@ -179,8 +180,9 @@ public class PlayerController : MonoBehaviour, IPlayerControlLock
         float inputX = move.x;
         float inputZ = move.y;
 
-        // Use playerCamera instead of Camera.main for consistency
-        Transform camTransform = playerCamera != null ? playerCamera.transform : Camera.main.transform;
+        // Free look turns only the camera, so the keys then move the player the way it faces instead.
+        Transform camTransform = IsFreeLooking ? transform
+            : playerCamera != null ? playerCamera.transform : Camera.main.transform;
         Vector3 inputDirection = (camTransform.right * inputX + camTransform.forward * inputZ);
         inputDirection.y = 0f; // Flatten to XZ plane
 
@@ -267,9 +269,20 @@ public class PlayerController : MonoBehaviour, IPlayerControlLock
         playerVisuals?.SetMovement(isMoving, isMoving && isSprinting, isGrounded);
     }
 
+    /// <summary>True while the free-look button turns the camera without turning the player.</summary>
+    public bool IsFreeLooking
+    {
+        get
+        {
+            if (freeLookCamera == null)
+                freeLookCamera = MouseRotator.For(transform);
+            return freeLookCamera != null && freeLookCamera.IsFreeLooking;
+        }
+    }
+
     private void AlignForwardWithCamera()
     {
-        if (playerCamera == null)
+        if (playerCamera == null || IsFreeLooking)
             return;
 
         Vector3 cameraForward = playerCamera.transform.forward;

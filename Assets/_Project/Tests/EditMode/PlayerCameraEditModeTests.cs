@@ -187,6 +187,79 @@ namespace TowerOfBabel.Resources.Tests
         }
 
         [Test]
+        public void FreeLook_IsHeldOnTheRightMouseButtonByDefault()
+        {
+            TowerOfBabel.Settings.GameInput.Binding binding = TowerOfBabel.Settings.GameInput.Find("FreeLook");
+            Assert.That(binding, Is.Not.Null);
+            Assert.That(binding.DefaultPath, Is.EqualTo("<Mouse>/rightButton"));
+            Assert.That(binding.Rebindable, Is.True);
+        }
+
+        [Test]
+        public void FreeLook_ReturnSwingsTheShortWayRoundAndSnapsWithoutTime()
+        {
+            float yaw = MouseRotator.ReturnYaw(350f, 10f, 10f, .05f);
+            Assert.That(Mathf.DeltaAngle(350f, yaw), Is.GreaterThan(0f).And.LessThan(20f), "350° to 10° turns forward through 0°.");
+            Assert.That(MouseRotator.ReturnYaw(90f, 0f, 10f, 0f), Is.EqualTo(0f));
+            Assert.That(MouseRotator.ReturnYaw(90f, 0f, 10f, .016f), Is.LessThan(90f).And.GreaterThan(0f));
+        }
+
+        [Test]
+        public void FreeLook_TurnsTheCameraButNotThePlayerThenSwingsBackBehindIt()
+        {
+            var player = new GameObject("Free look test player");
+            var cameraRoot = new GameObject("Free look test camera");
+            PlayerFollower follower = null;
+            try
+            {
+                player.transform.position = Away;
+                var controller = player.AddComponent<PlayerController>();
+                Camera camera = cameraRoot.AddComponent<Camera>();
+                ResourceInteractionEditModeTests.SetField(controller, "playerCamera", camera);
+                follower = cameraRoot.AddComponent<PlayerFollower>();
+                follower.SetupPlayer(player.transform);
+                Invoke(follower, "OnEnable");
+                var rotator = cameraRoot.AddComponent<MouseRotator>();
+                Invoke(rotator, "Awake");
+                Assert.That(MouseRotator.For(player.transform), Is.SameAs(rotator));
+
+                // Without free look the player turns with the camera.
+                cameraRoot.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
+                Invoke(controller, "AlignForwardWithCamera");
+                Assert.That(player.transform.eulerAngles.y, Is.EqualTo(45f).Within(1e-3f));
+                Assert.That(controller.IsFreeLooking, Is.False);
+
+                // Holding the button: the camera swings round, the player keeps facing the same way.
+                rotator.UpdateFreeLook(true, .016f);
+                Assert.That(controller.IsFreeLooking, Is.True);
+                cameraRoot.transform.rotation = Quaternion.Euler(20f, 200f, 0f);
+                Invoke(controller, "AlignForwardWithCamera");
+                Assert.That(player.transform.eulerAngles.y, Is.EqualTo(45f).Within(1e-3f));
+
+                // Released: free look lasts until the camera is back behind the player, keeping its pitch.
+                rotator.UpdateFreeLook(false, .016f);
+                Assert.That(rotator.IsFreeLooking, Is.True, "The player must not snap to the camera as the button is released.");
+                float yaw = cameraRoot.transform.eulerAngles.y;
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(yaw, 45f)), Is.LessThan(155f).And.GreaterThan(1f));
+
+                for (int frame = 0; frame < 200 && rotator.IsFreeLooking; frame++)
+                    rotator.UpdateFreeLook(false, .016f);
+                Assert.That(rotator.IsFreeLooking, Is.False);
+                Assert.That(cameraRoot.transform.eulerAngles.y, Is.EqualTo(45f).Within(1e-3f));
+                Assert.That(cameraRoot.transform.eulerAngles.x, Is.EqualTo(20f).Within(1e-3f));
+
+                Invoke(controller, "AlignForwardWithCamera");
+                Assert.That(player.transform.eulerAngles.y, Is.EqualTo(45f).Within(1e-3f));
+            }
+            finally
+            {
+                if (follower != null) Invoke(follower, "OnDisable");
+                Object.DestroyImmediate(cameraRoot);
+                Object.DestroyImmediate(player);
+            }
+        }
+
+        [Test]
         public void StateMachine_KeepsTheCameraFreeDuringTimedActions()
         {
             var player = new GameObject("Lock test player");
