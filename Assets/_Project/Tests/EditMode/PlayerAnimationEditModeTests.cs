@@ -417,6 +417,38 @@ namespace TowerOfBabel.Resources.Tests
         }
 
         [Test]
+        public void Fishing_EveryTriggerHasAnAnimatorStateAndReplicates()
+        {
+            var fishing = System.Enum.GetValues(typeof(PlayerAnimationTrigger)).Cast<PlayerAnimationTrigger>()
+                .Where(PlayerAnimationTriggers.IsFishing).ToArray();
+            Assert.That(fishing, Is.EquivalentTo(new[] { PlayerAnimationTrigger.FishCast, PlayerAnimationTrigger.FishFight, PlayerAnimationTrigger.FishLand, PlayerAnimationTrigger.FishReel }));
+            var machine = Controller.layers[0].stateMachine;
+            foreach (var trigger in fishing)
+            {
+                Assert.That(PlayerAnimationTriggers.StateFor(trigger), Is.EqualTo(PlayerAnimationState.Fish));
+                Assert.That(PlayerAnimationTriggers.ToolFor(trigger), Is.EqualTo(HeldTool.None), "The fishing presenter holds the rod.");
+                Assert.That(PlayerAnimationTriggers.IsCancelableByMovement(trigger), Is.True);
+                var enter = machine.anyStateTransitions.Where(t => t.conditions.Any(c =>
+                    c.parameter == PlayerVisuals.ActionIdParameter && c.mode == AnimatorConditionMode.Equals && (int)c.threshold == (byte)trigger)).ToArray();
+                Assert.That(enter.Length, Is.EqualTo(1), trigger.ToString());
+                Assert.That(State(trigger.ToString()), Is.Not.Null, trigger.ToString());
+            }
+            Assert.That(ClipPath(State("FishCast").motion), Does.Contain("Fishing01 - Loop"));
+            Assert.That(ClipPath(State("FishFight").motion), Does.Contain("FishingFighting01"));
+            Assert.That(ClipPath(State("FishLand").motion), Does.Contain("Carry01_Idle01"));
+            Assert.That(ClipPath(State("FishReel").motion), Does.Contain("FishingPullOut02 - Loop"));
+
+            var local = Make(new GameObject("Local")).AddComponent<PlayerVisuals>();
+            local.PlayFishing(PlayerAnimationTrigger.FishCast);
+            Assert.That(local.CurrentAnimationState, Is.EqualTo(PlayerAnimationState.Fish));
+            var remote = Make(new GameObject("Remote")).AddComponent<PlayerVisuals>();
+            remote.ApplyNetworkAnimation(local.CurrentAnimationState, local.LatestTrigger, local.TriggerSequence);
+            Assert.That(remote.CurrentAction, Is.EqualTo(PlayerAnimationTrigger.FishCast));
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("is not a fishing animation"));
+            local.PlayFishing(PlayerAnimationTrigger.GatherKnee);
+        }
+
+        [Test]
         public void WorkAndDances_ReplicateWithTheirMirrorFlag()
         {
             var local = Make(new GameObject("Local")).AddComponent<PlayerVisuals>();

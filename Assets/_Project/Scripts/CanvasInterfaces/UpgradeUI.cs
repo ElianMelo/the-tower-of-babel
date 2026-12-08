@@ -20,6 +20,8 @@ namespace TowerOfBabel
         [SerializeField] private GameObject gatherBoard;
         [SerializeField] private GameObject processorBoard;
         [SerializeField] private GameObject builderBoard;
+        [SerializeField] private Button fishingButton;
+        [SerializeField] private GameObject fishingBoard;
 
         [Header("Input")]
         [SerializeField] private InputActionAsset inputActions;
@@ -93,6 +95,8 @@ namespace TowerOfBabel
                 processorButton.onClick.RemoveListener(ShowProcessorBoard);
             if (builderButton != null)
                 builderButton.onClick.RemoveListener(ShowBuilderBoard);
+            if (fishingButton != null)
+                fishingButton.onClick.RemoveListener(ShowFishingBoard);
         }
 
         public void Show()
@@ -132,22 +136,45 @@ namespace TowerOfBabel
         public void ShowGatherBoard() => SelectBoard(UpgradeJob.Gather);
         public void ShowProcessorBoard() => SelectBoard(UpgradeJob.Process);
         public void ShowBuilderBoard() => SelectBoard(UpgradeJob.Build);
+        public void ShowFishingBoard() => SelectBoard(UpgradeJob.Fish);
+
+        /// <summary>The board object for <paramref name="job"/>, or null when this window has none.</summary>
+        public GameObject BoardFor(UpgradeJob job) => job switch
+        {
+            UpgradeJob.Gather => gatherBoard,
+            UpgradeJob.Process => processorBoard,
+            UpgradeJob.Build => builderBoard,
+            UpgradeJob.Fish => fishingBoard,
+            _ => null
+        };
+
+        public Button TabFor(UpgradeJob job) => job switch
+        {
+            UpgradeJob.Gather => gatherButton,
+            UpgradeJob.Process => processorButton,
+            UpgradeJob.Build => builderButton,
+            UpgradeJob.Fish => fishingButton,
+            _ => null
+        };
+
+        private GameObject[] Boards => new[] { gatherBoard, processorBoard, builderBoard, fishingBoard };
 
         private void SelectBoard(UpgradeJob job)
         {
             tooltip?.Hide();
             bool changed=selectedJob!=job;
             selectedJob = job;
-            if (gatherBoard != null)
-                gatherBoard.SetActive(job == UpgradeJob.Gather);
-            if (processorBoard != null)
-                processorBoard.SetActive(job == UpgradeJob.Process);
-            if (builderBoard != null)
-                builderBoard.SetActive(job == UpgradeJob.Build);
-            if(treeScroll!=null)
+            foreach (UpgradeJob each in PlayerUpgradeProgress.AllJobs)
+            {
+                GameObject board = BoardFor(each);
+                if (board != null)
+                    board.SetActive(job == each);
+            }
+            GameObject selectedBoard = BoardFor(job);
+            if(treeScroll!=null && selectedBoard!=null)
             {
                 treeScroll.StopMovement();
-                treeScroll.content=(RectTransform)(job==UpgradeJob.Gather ? gatherBoard : job==UpgradeJob.Process ? processorBoard : builderBoard).transform;
+                treeScroll.content=(RectTransform)selectedBoard.transform;
                 if(changed) treeScroll.content.anchoredPosition=Vector2.zero;
             }
             RefreshSelectedBoard();
@@ -159,9 +186,8 @@ namespace TowerOfBabel
                 return;
 
             ClearBoards();
-            BuildBoard(UpgradeJob.Gather, gatherBoard);
-            BuildBoard(UpgradeJob.Process, processorBoard);
-            BuildBoard(UpgradeJob.Build, builderBoard);
+            foreach (UpgradeJob job in PlayerUpgradeProgress.AllJobs)
+                BuildBoard(job, BoardFor(job));
             boardsBuilt = true;
             FitBoards();
             SelectBoard(selectedJob);
@@ -211,7 +237,7 @@ namespace TowerOfBabel
 
         private void ClearBoards()
         {
-            foreach (GameObject board in new[] { gatherBoard, processorBoard, builderBoard })
+            foreach (GameObject board in Boards)
             {
                 if (board == null)
                     continue;
@@ -223,7 +249,7 @@ namespace TowerOfBabel
 
         private void FitBoards()
         {
-            foreach (GameObject board in new[] { gatherBoard, processorBoard, builderBoard })
+            foreach (GameObject board in Boards)
             {
                 if (board == null || board.transform is not RectTransform boardRect) continue;
                 Vector2 size = UpgradeBoardLayout.NodeSize;
@@ -276,11 +302,12 @@ namespace TowerOfBabel
 
             if (jobTitleText != null)
                 jobTitleText.text = GetJobTitle(selectedJob);
-            foreach(var board in new[]{gatherBoard,processorBoard,builderBoard})
+            foreach(var board in Boards)
                 board?.GetComponent<AeroTreeConnections>()?.Refresh();
             SetTab(gatherButton, selectedJob == UpgradeJob.Gather);
             SetTab(processorButton, selectedJob == UpgradeJob.Process);
             SetTab(builderButton, selectedJob == UpgradeJob.Build);
+            SetTab(fishingButton, selectedJob == UpgradeJob.Fish);
             if (boardHint != null)
                 boardHint.text = snapshot.AvailablePoints > 0
                     ? "Drag to explore. Hover a skill for details. Click blue skills to unlock."
@@ -399,6 +426,8 @@ namespace TowerOfBabel
                 processorButton.onClick.AddListener(ShowProcessorBoard);
             if (builderButton != null)
                 builderButton.onClick.AddListener(ShowBuilderBoard);
+            if (fishingButton != null)
+                fishingButton.onClick.AddListener(ShowFishingBoard);
         }
 
         private void BindToggleAction()
@@ -445,6 +474,7 @@ namespace TowerOfBabel
                 UpgradeJob.Gather => "Gather",
                 UpgradeJob.Process => "Processor",
                 UpgradeJob.Build => "Builder",
+                UpgradeJob.Fish => "Fishing",
                 _ => job.ToString()
             };
         }

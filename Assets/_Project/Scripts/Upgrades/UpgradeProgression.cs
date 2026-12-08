@@ -209,7 +209,11 @@ namespace TowerOfBabel.Upgrades
             jobs.Add(UpgradeJob.Gather, new UpgradeJobProgress(UpgradeJob.Gather));
             jobs.Add(UpgradeJob.Process, new UpgradeJobProgress(UpgradeJob.Process));
             jobs.Add(UpgradeJob.Build, new UpgradeJobProgress(UpgradeJob.Build));
+            jobs.Add(UpgradeJob.Fish, new UpgradeJobProgress(UpgradeJob.Fish));
         }
+
+        /// <summary>Every profession, in board order.</summary>
+        public static readonly UpgradeJob[] AllJobs = { UpgradeJob.Gather, UpgradeJob.Process, UpgradeJob.Build, UpgradeJob.Fish };
 
         public UpgradeJobProgress Get(UpgradeJob job) => jobs[job];
     }

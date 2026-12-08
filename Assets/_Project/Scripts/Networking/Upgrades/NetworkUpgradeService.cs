@@ -239,9 +239,8 @@ namespace TowerOfBabel.Networking.Upgrades
                 return;
 
             PlayerUpgradeProgress progress = GetOrCreateServerProgress(sender);
-            SendProgress(sender, progress.Get(UpgradeJob.Gather));
-            SendProgress(sender, progress.Get(UpgradeJob.Process));
-            SendProgress(sender, progress.Get(UpgradeJob.Build));
+            foreach (UpgradeJob job in PlayerUpgradeProgress.AllJobs)
+                SendProgress(sender, progress.Get(job));
         }
 
         [ServerRpc(RequireOwnership = false)]
@@ -354,7 +353,7 @@ namespace TowerOfBabel.Networking.Upgrades
                 return;
 
             PlayerUpgradeProgress playerProgress = GetOrCreateServerProgress(sender);
-            foreach (UpgradeJob job in new[] { UpgradeJob.Gather, UpgradeJob.Process, UpgradeJob.Build })
+            foreach (UpgradeJob job in PlayerUpgradeProgress.AllJobs)
             {
                 UpgradeJobProgress progress = playerProgress.Get(job);
                 progress.Reset();
@@ -421,7 +420,7 @@ namespace TowerOfBabel.Networking.Upgrades
         private void ResetLocalProgress()
         {
             localCheats.Reset();
-            foreach (UpgradeJob job in new[] { UpgradeJob.Gather, UpgradeJob.Process, UpgradeJob.Build })
+            foreach (UpgradeJob job in PlayerUpgradeProgress.AllJobs)
             {
                 UpgradeJobSnapshot snapshot = new(job, 0, 0, 0, Array.Empty<string>());
                 localProgress.Get(job).ApplySnapshot(snapshot);
@@ -431,7 +430,7 @@ namespace TowerOfBabel.Networking.Upgrades
 
         private static bool IsValidJob(UpgradeJob job)
         {
-            return job is UpgradeJob.Gather or UpgradeJob.Process or UpgradeJob.Build;
+            return job is UpgradeJob.Gather or UpgradeJob.Process or UpgradeJob.Build or UpgradeJob.Fish;
         }
 
         private static bool CanSendCheat(UpgradeJob job)

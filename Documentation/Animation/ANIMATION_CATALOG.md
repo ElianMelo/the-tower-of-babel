@@ -5,7 +5,7 @@ Do not edit by hand; see [ANIMATION_SYSTEM.md](ANIMATION_SYSTEM.md) for how the 
 
 Source: Kevin Iglesias *Human Animations* (`Assets/Kevin Iglesias/Human Animations/Animations`), 709 female clips, mirrored by a male set (`HumanM@`, same folders except `Misc/Opening` is `Misc/Open`). Clip ids below drop the `HumanF@` prefix; `PlayerAnimationLibrary.PathOf(id, body)` resolves them. `[RM]` clips carry root motion and are the speed reference for their in-place twins.
 
-The game uses 99 of these clips.
+The game uses 104 of these clips.
 
 ## Combat/1H
 
@@ -989,7 +989,7 @@ The game uses 99 of these clips.
 | Clip | Length (s) | Loops | Male | Used by |
 |---|---:|:---:|:---:|---|
 | `Carry01_Drop01` | 1.33 |  | yes | ProcessCrush (cycle) |
-| `Carry01_Idle01` | 2.70 | yes | yes |  |
+| `Carry01_Idle01` | 2.70 | yes | yes | FishLand |
 | `Carry01_PickUp01` | 1.13 |  | yes | ProcessCrush |
 
 ## Work/Chopping
@@ -1014,14 +1014,14 @@ The game uses 99 of these clips.
 | Clip | Length (s) | Loops | Male | Used by |
 |---|---:|:---:|:---:|---|
 | `Fishing01 - Begin` | 0.50 |  | yes |  |
-| `Fishing01 - Loop` | 4.00 | yes | yes |  |
+| `Fishing01 - Loop` | 4.00 | yes | yes | FishCast |
 | `Fishing01 - Stop` | 0.50 |  | yes |  |
-| `FishingFighting01` | 2.07 | yes | yes |  |
-| `FishingPullOut01` | 1.57 |  | yes |  |
-| `FishingPullOut02 - Begin` | 1.57 |  | yes | ProcessSpin (lead-in) |
-| `FishingPullOut02 - Loop` | 2.00 | yes | yes | ProcessSpin |
+| `FishingFighting01` | 2.07 | yes | yes | FishFight |
+| `FishingPullOut01` | 1.57 |  | yes | FishLand (lead-in) |
+| `FishingPullOut02 - Begin` | 1.57 |  | yes | ProcessSpin (lead-in); FishReel (lead-in) |
+| `FishingPullOut02 - Loop` | 2.00 | yes | yes | ProcessSpin; FishReel |
 | `FishingPullOut02 - Stop` | 0.60 |  | yes |  |
-| `FishingThrow01` | 1.30 |  | yes |  |
+| `FishingThrow01` | 1.30 |  | yes | FishCast (lead-in) |
 
 ## Work/Gathering
 

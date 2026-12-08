@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 8609680022187994733}
   - component: {fileID: 6599453912671359001}
   - component: {fileID: 6143566312403025698}
+  - component: {fileID: 3852190781102378197}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -246,6 +247,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: TowerOfBabel.Gameplay::TowerOfBabel.PlayerSeating
   settleDuration: 0.3
   standUpMoveThreshold: 0.2
+--- !u!114 &3852190781102378197
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6915237880834966091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3109a57d932ed7449a70945e2735e391, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TowerOfBabel.Gameplay::TowerOfBabel.Fishing.PlayerFishing
+  visuals: {fileID: 0}
+  presenter: {fileID: 0}
+  raycaster: {fileID: 0}
+  stateMachine: {fileID: 0}
+  aimCamera: {fileID: 0}
+  showDuration: 10
 --- !u!1001 &5356968984818107954
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -120,6 +120,12 @@ public static class PlayerAnimationLibrary
         { PlayerAnimationTrigger.ProcessGrow, new("Work/Watering/Watering01_R", "Planter: water the seedlings") },
         { PlayerAnimationTrigger.ProcessSmelt, new("Work/Hammering/HammeringAnvil01_R - Loop", "Smelter: forge on the anvil", "Work/Hammering/HammeringAnvil01_R - Begin") },
 
+        // Fishing: the throw leads into holding the rod; the pull-out yank leads into holding the catch up in both hands.
+        { PlayerAnimationTrigger.FishCast, new("Work/Fishing/Fishing01 - Loop", "Throw the line, then wait for a bite holding the rod", "Work/Fishing/FishingThrow01") },
+        { PlayerAnimationTrigger.FishFight, new("Work/Fishing/FishingFighting01", "Fight a hooked fish during the skill check") },
+        { PlayerAnimationTrigger.FishLand, new("Work/Carry/Carry01_Idle01", "Yank the fish out of the water, then hold it up to show it off", "Work/Fishing/FishingPullOut01") },
+        { PlayerAnimationTrigger.FishReel, new("Work/Fishing/FishingPullOut02 - Loop", "Reel an empty line back in", "Work/Fishing/FishingPullOut02 - Begin") },
+
         { PlayerAnimationTrigger.DanceGrooveBounce, new("Social/Dance/Steps/Dance01", "Low bouncing groove with pumping arms") },
         { PlayerAnimationTrigger.DanceKneePop, new("Social/Dance/Steps/Dance02", "Hopping knee lifts") },
         { PlayerAnimationTrigger.DanceDiscoPoint, new("Social/Dance/Steps/Dance04", "Wide lunges, hand to the head, disco points") },

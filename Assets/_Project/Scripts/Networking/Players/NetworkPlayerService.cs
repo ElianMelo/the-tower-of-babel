@@ -189,6 +189,14 @@ namespace TowerOfBabel.Networking.Players
             observerSubscriptions[sender.ClientId] = subscription;
         }
 
+        /// <summary>
+        /// Server: whether the client <paramref name="observerClientId"/> has <paramref name="playerId"/>'s avatar loaded
+        /// (it is in that client's nearby priority list). Used to send per-player effects only to those who can see them.
+        /// </summary>
+        public bool IsObserving(int observerClientId, uint playerId) =>
+            observerSubscriptions.TryGetValue(observerClientId, out ObserverSubscription subscription) &&
+            Array.IndexOf(subscription.PlayerIds, playerId) >= 0;
+
         private void SendObservedStateBatches()
         {
             serverBatchSequence++;

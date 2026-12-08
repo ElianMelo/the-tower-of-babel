@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace TowerOfBabel.Interface
 {
-    public enum AeroIconKind { Leaf, Tower, Cube, Music, Globe, Bag, Close, Arrow, Sparkle, Pickaxe, Gear }
+    public enum AeroIconKind { Leaf, Tower, Cube, Music, Globe, Bag, Close, Arrow, Sparkle, Pickaxe, Gear, Fish }
 
     /// <summary>Resolution-independent pictograms; each authored icon is reused through a prefab.</summary>
     [RequireComponent(typeof(CanvasRenderer))]
@@ -55,6 +55,17 @@ namespace TowerOfBabel.Interface
                         float a=i*Mathf.PI/4;
                         Line(mesh,.5f+Mathf.Cos(a)*.25f,.5f+Mathf.Sin(a)*.25f,.5f+Mathf.Cos(a)*.38f,.5f+Mathf.Sin(a)*.38f,.11f);
                     }
+                    break;
+                case AeroIconKind.Fish:
+                    // A fish swimming right: lens body, forked tail, an eye cut out and a small dorsal fin.
+                    for(int i=0;i<20;i++)
+                    {
+                        float a=i/20f,b=(i+1)/20f;
+                        Triangle(mesh,new(.48f,.5f),Curve(new(.22f,.5f),new(.38f,.78f),new(.66f,.76f),new(.86f,.5f),a),Curve(new(.22f,.5f),new(.38f,.78f),new(.66f,.76f),new(.86f,.5f),b));
+                        Triangle(mesh,new(.48f,.5f),Curve(new(.86f,.5f),new(.66f,.24f),new(.38f,.22f),new(.22f,.5f),a),Curve(new(.86f,.5f),new(.66f,.24f),new(.38f,.22f),new(.22f,.5f),b));
+                    }
+                    Triangle(mesh,new(.26f,.5f),new(.08f,.74f),new(.14f,.5f)); Triangle(mesh,new(.26f,.5f),new(.14f,.5f),new(.08f,.26f));
+                    Triangle(mesh,new(.44f,.7f),new(.6f,.72f),new(.5f,.86f));
                     break;
                 case AeroIconKind.Sparkle:
                     Triangle(mesh,new(.5f,.9f),new(.4f,.5f),new(.6f,.5f)); Triangle(mesh,new(.5f,.1f),new(.4f,.5f),new(.6f,.5f));

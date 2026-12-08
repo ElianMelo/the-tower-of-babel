@@ -100,6 +100,14 @@ striking direction. After re-exporting, run **Tower of Babel/Player/Tools/Instal
 `FrutigirGirlBuilder` re-attaches the tools whenever it rebuilds the avatar. `AnimationPreviewSheet.Render` takes a
 `HeldTool` to draw a tool in the hand.
 
+## Fishing
+
+Fishing actions (`FishCast`, `FishFight`, `FishLand`, `FishReel`, ids 60–69, state `Fish`) are played by
+`PlayerVisuals.PlayFishing` and cancel on movement. `ToolFor` returns `None` for them: the rod, line, bobber and fish
+are drawn by `FishingPresenter` from the fishing broadcasts, with the rod posed by the same fist rule as the tools
+(`FishingPresenter.PoseRod`). The rod, bait and fish models carry their own legacy clips. See
+[Fishing](../Fishing/FISHING.md).
+
 ## Idle, relaxing and sitting
 
 These run on each client from the replicated `Idle` state. They are not sent over the network.

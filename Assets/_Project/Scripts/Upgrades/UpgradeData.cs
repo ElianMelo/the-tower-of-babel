@@ -8,14 +8,22 @@ namespace TowerOfBabel.Upgrades
     {
         Gather,
         Process,
-        Build
+        Build,
+        /// <summary>Fishing at the lakes. Its XP is the value of every fish landed.</summary>
+        Fish
     }
 
     public enum UpgradeEffectType : byte
     {
         Efficiency,
         Cost,
-        Production
+        Production,
+        /// <summary>Fishing: raises rarer fish's chance weights (see FishingRules.RarityWeights).</summary>
+        FishRarity,
+        /// <summary>Fishing: seconds taken off the wait for a bite.</summary>
+        FishBiteSpeed,
+        /// <summary>Fishing: degrees added to the skill check's perfect arc.</summary>
+        FishPerfectZone
     }
 
     [Serializable]

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8513b520f758f45448aabaa2ae9e4a8b, type: 3}
+  m_Name: FishingAssets
+  m_EditorClassIdentifier: TowerOfBabel.Gameplay::TowerOfBabel.Fishing.FishingAssets
+  Rod: {fileID: 919132149155446097, guid: 7d05aea9a7a06b640801f788f9441df1, type: 3}
+  Bait: {fileID: 919132149155446097, guid: c9d2fd8fabf065a408ddf2544f049f87, type: 3}
+  Fish:
+  - {fileID: 919132149155446097, guid: 6e6dfe9c4db426347ad65bc941ec0887, type: 3}
+  - {fileID: 919132149155446097, guid: 7afd27607f4a94345b3ba170968f92a6, type: 3}
+  - {fileID: 919132149155446097, guid: 70253a7f524be0949a4e59a84414b7b0, type: 3}
+  - {fileID: 919132149155446097, guid: 505de4dff7567704582cdef63b293146, type: 3}
+  - {fileID: 919132149155446097, guid: f1e6551ecc964b249aa4bb5dc1ad8c05, type: 3}
+  Line: {fileID: 2100000, guid: d31ec268f711ce741ab97c43be1c6120, type: 2}
+  Shadow: {fileID: 2100000, guid: 79392b748cec468429a496021f7b931f, type: 2}
+  Fx: {fileID: 2100000, guid: af07fe5d5dc9ab24da342a368e3fb435, type: 2}
+  Font: {fileID: 11400000, guid: 15200f3578e55ad4d915f2d56dce428b, type: 2}
+  BoldFont: {fileID: 11400000, guid: bd8aa7a65f1f10949ad917d196b94cb6, type: 2}

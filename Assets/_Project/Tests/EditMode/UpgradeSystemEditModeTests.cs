@@ -121,7 +121,7 @@ namespace TowerOfBabel.Resources.Tests
         {
             UpgradeTreeConfig config = LoadConfig();
 
-            foreach (UpgradeJob job in new[] { UpgradeJob.Gather, UpgradeJob.Process, UpgradeJob.Build })
+            foreach (UpgradeJob job in PlayerUpgradeProgress.AllJobs)
             {
                 Assert.That(config.GetUpgrades(job), Has.Count.EqualTo(50));
                 Assert.That(config.GetUpgrades(job).Count(upgrade => !upgrade.IsLevelFiftyUpgrade),

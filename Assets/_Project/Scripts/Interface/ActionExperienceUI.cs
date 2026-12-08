@@ -21,6 +21,8 @@ namespace TowerOfBabel.Interface
         [SerializeField] private TMP_Text professionText, experienceText, actionText;
         [SerializeField] private UnityEngine.UI.Image actionIcon;
         [SerializeField] private Sprite gatherIcon, processIcon, buildIcon;
+        [Tooltip("Fishing rewards; falls back to the gather icon.")]
+        [SerializeField] private Sprite fishIcon;
         [SerializeField] private MeshRenderer worldBubblePrefab;
         [SerializeField] private UnityEngine.UI.Image popPrefab;
         [SerializeField] private TMP_Text floatingTextPrefab;
@@ -202,7 +204,8 @@ namespace TowerOfBabel.Interface
             actionText.text = activeReward.Action;
             actionText.richText = false;
             actionIcon.sprite = displayedJob == UpgradeJob.Gather ? gatherIcon :
-                displayedJob == UpgradeJob.Process ? processIcon : buildIcon;
+                displayedJob == UpgradeJob.Process ? processIcon :
+                displayedJob == UpgradeJob.Fish ? (fishIcon != null ? fishIcon : gatherIcon) : buildIcon;
             UpdateBar(0);
             shadowFill.fillAmount = fill.fillAmount;
             Vector2 start = ProjectOrigin(activeReward.WorldPosition);
@@ -401,7 +404,7 @@ namespace TowerOfBabel.Interface
             float ghost = targetLevel > level ? 1 : targetRequired > 0
                 ? (targetTotal - ActionExperienceReward.Total(level, 0)) / targetRequired : 1;
             shadowFill.fillAmount = Mathf.Max(normalized, ghost);
-            string job = displayedJob == UpgradeJob.Gather ? "Gather" : displayedJob == UpgradeJob.Process ? "Processor" : "Builder";
+            string job = displayedJob switch { UpgradeJob.Gather => "Gather", UpgradeJob.Process => "Processor", UpgradeJob.Fish => "Fishing", _ => "Builder" };
             professionText.text = $"{job}   ·   Level {level}";
             experienceText.text = required > 0 ? $"{Mathf.Min(required - 1, Mathf.FloorToInt(xp + .001f))} / {required} XP" : "MAX LEVEL";
         }

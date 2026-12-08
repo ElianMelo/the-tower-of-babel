@@ -16,7 +16,8 @@ public static class AnimationPreviewSheet
     private const int Cell = 220;
     /// <summary>Renders <paramref name="clipPaths"/> (FBX or .anim) at <paramref name="columns"/> evenly spaced moments.</summary>
     public static string Render(string name, IList<string> clipPaths, int columns = 5, float yaw = 35f, Avatar avatarOverride = null,
-        TowerOfBabel.HeldTool tool = TowerOfBabel.HeldTool.None, bool leftHand = false)
+        TowerOfBabel.HeldTool tool = TowerOfBabel.HeldTool.None, bool leftHand = false,
+        System.Action<GameObject, int> poseExtras = null)
     {
         var clips = clipPaths.Select(p => Load(p) ?? throw new System.ArgumentException("No clip at " + p)).ToList();
         var sheet = new Texture2D(Cell * columns, Cell * clips.Count, TextureFormat.RGB24, false);
@@ -68,6 +69,8 @@ public static class AnimationPreviewSheet
                         // Pose the held tool in the sampled hand, as PlayerToolHolder does after animation in play.
                         var holder = character.GetComponent<TowerOfBabel.PlayerToolHolder>();
                         if (holder != null) holder.Hold(tool, leftHand);
+                        // Props posed from the hands after animation (fishing rod, held catch), per clip row.
+                        poseExtras?.Invoke(character, row);
                         // Let the hair settle on the sampled pose, as it would while the pose is held in play.
                         var hair = character.GetComponent<TowerOfBabel.HairPhysics>();
                         if (hair != null) hair.Settle();

@@ -90,14 +90,19 @@ namespace TowerOfBabel
             string title = string.IsNullOrWhiteSpace(data.DisplayName)
                 ? data.IsLevelFiftyUpgrade ? "Level 50" : data.EffectType.ToString()
                 : data.DisplayName.Split('\n')[0].TrimEnd('\r');
-            float displayedValue = data.EffectType == UpgradeEffectType.Efficiency
-                ? -data.Value : data.Value;
+            float displayedValue = data.EffectType is UpgradeEffectType.Efficiency or UpgradeEffectType.FishBiteSpeed
+                ? -data.Value : data.EffectType == UpgradeEffectType.FishRarity ? data.Value * 100f : data.Value;
             string amount = displayedValue.ToString("+0.###;-0.###;0", CultureInfo.InvariantCulture);
-            if (data.EffectType == UpgradeEffectType.Efficiency)
-                amount += "s";
+            amount += data.EffectType switch
+            {
+                UpgradeEffectType.Efficiency or UpgradeEffectType.FishBiteSpeed => "s",
+                UpgradeEffectType.FishRarity => "% luck",
+                UpgradeEffectType.FishPerfectZone => "°",
+                _ => ""
+            };
 
             return data.IsLevelFiftyUpgrade
-                ? $"{title}\n{data.EffectType} {amount}"
+                ? $"{title}\n{TowerOfBabel.Interface.UpgradeTooltip.EffectName(data.EffectType)} {amount}"
                 : $"{title}\n{amount}";
         }
 

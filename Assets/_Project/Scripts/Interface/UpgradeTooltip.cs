@@ -51,6 +51,13 @@ namespace TowerOfBabel.Interface
             if(source!=null && source!=owner) return;
             owner=null; if(group!=null && !Application.isPlaying) group.alpha=0;
         }
+        public static string EffectName(UpgradeEffectType type) => type switch
+        {
+            UpgradeEffectType.FishRarity => "Rarity Luck",
+            UpgradeEffectType.FishBiteSpeed => "Bite Speed",
+            UpgradeEffectType.FishPerfectZone => "Perfect Arc",
+            _ => type.ToString()
+        };
         public static string Describe(UpgradeData data)
         {
             string value=Mathf.Abs(data.Value).ToString("0.###",CultureInfo.InvariantCulture);
@@ -58,11 +65,14 @@ namespace TowerOfBabel.Interface
             {
                 UpgradeEffectType.Efficiency => $"Reduces action time by {value} seconds.",
                 UpgradeEffectType.Cost => data.Value<0 ? $"Reduces resource cost by {value}." : $"Increases resource cost by {value}.",
+                UpgradeEffectType.FishRarity => $"Rarer fish bite more often: +{Mathf.Abs(data.Value*100).ToString("0.#",CultureInfo.InvariantCulture)}% luck per rarity tier.",
+                UpgradeEffectType.FishBiteSpeed => $"Fish bite {value} seconds sooner.",
+                UpgradeEffectType.FishPerfectZone => $"Widens the skill check's perfect arc by {value} degrees.",
                 _ => $"Increases production by {value} per action."
             };
             string unlock=data.IsLevelFiftyUpgrade ? "Capstone: requires the preceding skill." :
                 data.Row==3 && data.Column==3 ? "Starting skill for this profession." : "Revealed by purchasing an adjacent skill.";
-            return $"{data.EffectType}\n{effect}\n\nCost: 1 upgrade point\n{unlock}";
+            return $"{EffectName(data.EffectType)}\n{effect}\n\nCost: 1 upgrade point\n{unlock}";
         }
     }
 }

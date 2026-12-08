@@ -50,10 +50,20 @@ namespace TowerOfBabel
         DanceSpinStep = 46,
         DanceWhirlwind = 47,
         DanceHighKick = 48,
-        DanceAirplaneGlide = 49
+        DanceAirplaneGlide = 49,
+
+        // Fishing at the lakes (60-69). The rod, line and fish are drawn by FishingPresenter.
+        /// <summary>Throw the line, then wait holding the rod.</summary>
+        FishCast = 60,
+        /// <summary>Fight a hooked fish during the skill check.</summary>
+        FishFight = 61,
+        /// <summary>Yank the fish out of the water, then hold it up in both hands to show it off.</summary>
+        FishLand = 62,
+        /// <summary>Reel the line back in (after a miss, or when giving up).</summary>
+        FishReel = 63
     }
 
-    public enum PlayerAnimationCategory : byte { None, System, Build, Gather, Process, Dance }
+    public enum PlayerAnimationCategory : byte { None, System, Build, Gather, Process, Dance, Fish }
 
     /// <summary>The tool an avatar holds while an action plays.</summary>
     public enum HeldTool : byte { None, Hammer, Pickaxe }
@@ -86,11 +96,16 @@ namespace TowerOfBabel
             if (id < 30) return PlayerAnimationCategory.Gather;
             if (id < 40) return PlayerAnimationCategory.Process;
             if (id < 60) return PlayerAnimationCategory.Dance;
+            if (id < 70) return PlayerAnimationCategory.Fish;
             return PlayerAnimationCategory.None;
         }
 
         public static bool IsDance(PlayerAnimationTrigger trigger) =>
             Category(trigger) == PlayerAnimationCategory.Dance && System.Enum.IsDefined(typeof(PlayerAnimationTrigger), trigger);
+
+        /// <summary>True for the fishing actions (cast, fight, land, reel).</summary>
+        public static bool IsFishing(PlayerAnimationTrigger trigger) =>
+            Category(trigger) == PlayerAnimationCategory.Fish && System.Enum.IsDefined(typeof(PlayerAnimationTrigger), trigger);
 
         public static bool IsWork(PlayerAnimationTrigger trigger) =>
             Category(trigger) is PlayerAnimationCategory.Build or PlayerAnimationCategory.Gather or PlayerAnimationCategory.Process
@@ -103,6 +118,7 @@ namespace TowerOfBabel
             PlayerAnimationCategory.Gather => PlayerAnimationState.Gather,
             PlayerAnimationCategory.Process => PlayerAnimationState.Process,
             PlayerAnimationCategory.Dance => PlayerAnimationState.Dance,
+            PlayerAnimationCategory.Fish => PlayerAnimationState.Fish,
             _ => WithoutMirror(trigger) == PlayerAnimationTrigger.Jump ? PlayerAnimationState.Jump : PlayerAnimationState.Idle
         };
 

@@ -2194,6 +2194,7 @@ GameObject:
   - component: {fileID: 4243401104708519331}
   - component: {fileID: 4699577592069545543}
   - component: {fileID: 3676294241044574788}
+  - component: {fileID: 7587023451290933848}
   m_Layer: 0
   m_Name: FrutigirGirl
   m_TagString: Untagged
@@ -2515,6 +2516,25 @@ MonoBehaviour:
   followMotion: 0.9
   strandRadius: 0.022
   teleportDistance: 2
+--- !u!114 &7587023451290933848
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2083268038265495766}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8aa41d49fb57534fa58d769b043ef72, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TowerOfBabel.Gameplay::TowerOfBabel.Fishing.FishingPresenter
+  animator: {fileID: 2109873318232829492}
+  releaseDelay: 0.42
+  flightTime: 0.62
+  showDuration: 10
+  rodGripEuler: {x: 0, y: 0, z: 0}
+  palmDepth: 0.022
+  wristShift: 0.008
 --- !u!1 &2102445142295178168
 GameObject:
   m_ObjectHideFlags: 0

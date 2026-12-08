@@ -246,6 +246,18 @@ namespace TowerOfBabel
             PlayAction(trigger, PlayerAnimationTriggers.StateFor(trigger), true);
         }
 
+        /// <summary>Plays a fishing action (see <see cref="PlayerAnimationTrigger.FishCast"/>). Moving ends it.</summary>
+        public void PlayFishing(PlayerAnimationTrigger trigger)
+        {
+            if (!PlayerAnimationTriggers.IsFishing(trigger))
+            {
+                Debug.LogWarning($"{trigger} is not a fishing animation.", this);
+                return;
+            }
+
+            PlayAction(trigger, PlayerAnimationState.Fish, true);
+        }
+
         public void CancelAnimation()
         {
             CancelWithoutRecording();
