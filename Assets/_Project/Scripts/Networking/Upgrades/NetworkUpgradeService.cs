@@ -183,8 +183,31 @@ namespace TowerOfBabel.Networking.Upgrades
                 previousLevel, previousExperience, progress.Level, progress.Experience);
             if (changed)
                 SendProgress(connection, progress);
+            if (job != UpgradeJob.General) ServerGrantGeneralExperience(connection, amount);
             return changed;
         }
+
+        /// <summary>
+        /// Every action also trains the General board by the same amount. It earns quietly (no XP bubbles of its own,
+        /// the action's job already celebrates); the board's level and bar update in the upgrade menu.
+        /// </summary>
+        private void ServerGrantGeneralExperience(NetworkConnection connection, int amount)
+        {
+            UpgradeJobProgress general = GetOrCreateServerProgress(connection).Get(UpgradeJob.General);
+            if (general.GainExperience(GeneralExperience(amount, GetServerCheatStat(connection, TowerOfBabel.Cheats.CheatStat.Experience))))
+                SendProgress(connection, general);
+        }
+
+        /// <summary>General XP for an action worth <paramref name="amount"/> XP to its own job.</summary>
+        public static int GeneralExperience(int amount, float multiplier = 1f) =>
+            Mathf.Clamp(Mathf.RoundToInt(Mathf.Max(0, amount) * multiplier), amount > 0 ? 1 : 0, 10000000);
+
+        /// <summary>Movement speed multiplier from the local General board (1 without upgrades).</summary>
+        public float LocalMoveSpeedMultiplier => 1f + Mathf.Max(0f, GetLocalEffect(UpgradeJob.General, UpgradeEffectType.MoveSpeed));
+
+        /// <summary>Bag capacity per resource the server's General board adds for <paramref name="connection"/>.</summary>
+        public int GetServerCapacityBonus(NetworkConnection connection) =>
+            Mathf.Max(0, Mathf.RoundToInt(GetServerEffect(connection, UpgradeJob.General, UpgradeEffectType.InventoryCapacity)));
 
         [TargetRpc]
         private void ReceiveActionRewardTargetRpc(NetworkConnection connection, UpgradeJob job,
@@ -259,7 +282,12 @@ namespace TowerOfBabel.Networking.Upgrades
             }
 
             SendProgress(sender, progress);
+            if (job == UpgradeJob.General) RefreshServerCapacity(sender);
         }
+
+        /// <summary>Re-applies the General board's bag capacity to the player's resource store.</summary>
+        private void RefreshServerCapacity(NetworkConnection connection) =>
+            TowerOfBabel.Networking.Resources.NetworkResourceService.Instance?.ServerSetCapacityBonus(connection, GetServerCapacityBonus(connection));
 
         [ServerRpc(RequireOwnership = false)]
         private void CheatExperienceServerRpc(UpgradeJob job, int amount,
@@ -343,6 +371,7 @@ namespace TowerOfBabel.Networking.Upgrades
             UpgradeJobProgress progress = GetOrCreateServerProgress(sender).Get(job);
             progress.Reset();
             SendProgress(sender, progress);
+            if (job == UpgradeJob.General) RefreshServerCapacity(sender);
             SendCheatResult(sender, true, $"{job}: progression reset.");
         }
 
@@ -360,6 +389,7 @@ namespace TowerOfBabel.Networking.Upgrades
                 SendProgress(sender, progress);
             }
 
+            RefreshServerCapacity(sender);
             SendCheatResult(sender, true, "All upgrade progression reset.");
         }
 
@@ -386,6 +416,7 @@ namespace TowerOfBabel.Networking.Upgrades
             UpgradeJobProgress progress = GetOrCreateServerProgress(connection).Get(job);
             bool purchased = progress.TryPurchase(config, upgradeId);
             SendProgress(connection, progress);
+            if (purchased && job == UpgradeJob.General) RefreshServerCapacity(connection);
             SendCheatResult(connection, purchased, purchased
                 ? $"{job}: purchased '{upgradeId}'."
                 : $"{job}: could not purchase '{upgradeId}' (check points, reveal path, and purchase state).");
@@ -430,7 +461,8 @@ namespace TowerOfBabel.Networking.Upgrades
 
         private static bool IsValidJob(UpgradeJob job)
         {
-            return job is UpgradeJob.Gather or UpgradeJob.Process or UpgradeJob.Build or UpgradeJob.Fish;
+            return job is UpgradeJob.Gather or UpgradeJob.Process or UpgradeJob.Build or UpgradeJob.Fish or
+                UpgradeJob.General or UpgradeJob.Sculpt;
         }
 
         private static bool CanSendCheat(UpgradeJob job)

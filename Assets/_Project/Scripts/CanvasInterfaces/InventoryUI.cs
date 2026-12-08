@@ -15,12 +15,15 @@ namespace TowerOfBabel
         [SerializeField] private PlayerResourceWallet wallet;
         [SerializeField] private InputActionAsset inputActions;
         [SerializeField] private string toggleActionName = "Player/Inventory";
+        [Tooltip("Line under the grid that states how much the bag holds.")]
+        [SerializeField] private TMPro.TMP_Text footer;
 
         private readonly Dictionary<ResourceType, ResourceInventoryDisplay> displays = new();
         private InputAction toggleAction;
         private PlayerControlStateMachine controlStateMachine;
         private CursorStateConfig? previousCursorState;
         private bool inputLockApplied;
+        private int shownCapacity = -1;
 
         public bool IsVisible => TowerOfBabel.Interface.AeroPanelMotion.IsVisible(visuals);
         public InputActionAsset InputActions => inputActions;
@@ -59,9 +62,24 @@ namespace TowerOfBabel
             }
         }
 
+        private void Update()
+        {
+            if (footer == null || !IsVisible) return;
+            int capacity = TowerOfBabel.Networking.Resources.NetworkResourceService.Instance?.LocalCapacity ?? 0;
+            if (capacity == shownCapacity) return;
+            shownCapacity = capacity;
+            footer.text = FooterText(capacity);
+        }
+
+        /// <summary>The footer under the grid: the bag's capacity, with fish counted in points at a larger allowance.</summary>
+        public static string FooterText(int capacity) => capacity <= 0
+            ? "Gather, process and fish to fill your bag."
+            : $"Holds {capacity} of each material  |  {TowerOfBabel.Networking.Resources.ServerPlayerResourceStore.CapacityFor(capacity, ResourceType.Fish)} fish points";
+
         public void Show()
         {
             if (visuals == null || IsVisible) return;
+            shownCapacity = -1;
             previousCursorState = CursorStateConfig.Current;
             CursorStateConfig.UnlockedVisible.Apply();
             controlStateMachine = FindFirstObjectByType<PlayerControlStateMachine>();

@@ -130,6 +130,53 @@ namespace TowerOfBabel.Resources.Tests
         }
 
         [UnityTest]
+        public IEnumerator MenuOpensOnUpgradesAndNumberKeysSwitchPages()
+        {
+            var manager=root.GetComponent<InterfaceManager>();
+            var menu=root.GetComponentInChildren<GameMenuUI>(true);
+            var upgrade=root.GetComponentInChildren<UpgradeUI>(true);
+            var inventory=root.GetComponentInChildren<InventoryUI>(true);
+            var statistics=root.GetComponentInChildren<StatisticsUI>(true);
+            var controls=player.GetComponent<PlayerControlStateMachine>();
+            var keyboard=InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                manager.ToggleMenu(); yield return null;   // Tab
+                Assert.That(menu.IsOpen,Is.True); Assert.That(menu.Page,Is.EqualTo(GameMenuPage.Upgrades));
+                Assert.That(upgrade.IsVisible,Is.True); Assert.That(menu.Visuals.activeInHierarchy,Is.True);
+                Assert.That(controls.BeginInteraction(),Is.False,"The menu locks the player's actions.");
+
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Digit2)); InputSystem.Update(); yield return null;
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState()); InputSystem.Update(); yield return null;
+                Assert.That(menu.Page,Is.EqualTo(GameMenuPage.Inventory));
+                Assert.That(inventory.IsVisible,Is.True); Assert.That(upgrade.IsVisible,Is.False);
+
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Digit3)); InputSystem.Update(); yield return null;
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState()); InputSystem.Update(); yield return null;
+                Assert.That(menu.Page,Is.EqualTo(GameMenuPage.Statistics));
+                Assert.That(statistics.IsVisible,Is.True); Assert.That(inventory.IsVisible,Is.False);
+                Assert.That(controls.BeginInteraction(),Is.False);
+
+                menu.TabFor(GameMenuPage.Upgrades).onClick.Invoke(); yield return null;
+                Assert.That(menu.Page,Is.EqualTo(GameMenuPage.Upgrades)); Assert.That(upgrade.IsVisible,Is.True);
+
+                manager.ToggleMenu(); yield return null;   // Tab again
+                Assert.That(menu.IsOpen,Is.False);
+                Assert.That(manager.IsAnyWindowOpen,Is.False);
+                Assert.That(controls.BeginInteraction(),Is.True,"Closing the menu gives the controls back.");
+                controls.EndInteraction();
+
+                manager.ToggleMenu(); yield return null;
+                Assert.That(menu.Page,Is.EqualTo(GameMenuPage.Upgrades),"Tab reopens the last page.");
+                manager.ShowStatistics(); yield return null;
+                Assert.That(menu.IsOpen && menu.Page==GameMenuPage.Statistics,Is.True);
+                statistics.Hide(); yield return new WaitForSecondsRealtime(.1f);   // the window's own close button
+                Assert.That(menu.IsOpen,Is.False,"The tabs leave with the window.");
+            }
+            finally { InputSystem.RemoveDevice(keyboard); manager.HideMenuWindows(); }
+        }
+
+        [UnityTest]
         public IEnumerator MKeyTogglesListAndMenuSelectionTransfersInputLock()
         {
             var keyboard=InputSystem.AddDevice<Keyboard>();
@@ -314,8 +361,9 @@ namespace TowerOfBabel.Resources.Tests
         }
 
         [UnityTest]
-        public IEnumerator PromptFloatsGentlyWithoutDriftingWhenRepeatedlyRefreshed()
+        public IEnumerator PromptHoldsStillAtTheTopCentreWhenRepeatedlyRefreshed()
         {
+            // The prompt moved to the top centre and stopped bobbing, so it no longer pulls the eye or hides the view.
             var manager=root.GetComponent<InterfaceManager>();
             var rect=(RectTransform)root.transform.Find("Interaction/Visuals"); var rest=rect.anchoredPosition;
             for(int i=0;i<20;i++)
@@ -323,12 +371,15 @@ namespace TowerOfBabel.Resources.Tests
                 manager.ShowInteraction("Stone","Stone",Color.blue,"Press E",ResourceType.Stone);
                 yield return new WaitForSecondsRealtime(.015f);
             }
-            Assert.That(Vector2.Distance(rect.anchoredPosition,rest),Is.GreaterThan(.2f).And.LessThan(4.3f));
+            Assert.That(Vector2.Distance(rect.anchoredPosition,rest),Is.LessThan(.01f));
+            var screen=RectTransformUtility.WorldToScreenPoint(null,rect.position);
+            Assert.That(Mathf.Abs(screen.x-Screen.width*.5f),Is.LessThan(2f),"Centred.");
+            Assert.That(screen.y,Is.GreaterThan(Screen.height*.9f),"At the top.");
             manager.HideInteraction(); Assert.That(rect.anchoredPosition,Is.EqualTo(rest));
         }
 
         [UnityTest]
-        public IEnumerator LiquidClockAndPromptFloatContinueWhileGameTimeIsPaused()
+        public IEnumerator LiquidClockContinuesWhileGameTimeIsPausedAndThePromptStaysPut()
         {
             float previousScale=Time.timeScale;
             var manager=root.GetComponent<InterfaceManager>();
@@ -341,7 +392,7 @@ namespace TowerOfBabel.Resources.Tests
                 float first=Shader.GetGlobalFloat("_AeroUiTime"); var position=rect.anchoredPosition;
                 yield return new WaitForSecondsRealtime(.2f);
                 Assert.That(Shader.GetGlobalFloat("_AeroUiTime")-first,Is.GreaterThan(.12f));
-                Assert.That(Vector2.Distance(position,rect.anchoredPosition),Is.GreaterThan(.2f));
+                Assert.That(Vector2.Distance(position,rect.anchoredPosition),Is.LessThan(.01f));
                 Assert.That(rect.GetComponent<AeroGlassGeometry>().BorderMotion,Is.GreaterThan(.1f));
             }
             finally { Time.timeScale=previousScale; manager.HideInteraction(); }

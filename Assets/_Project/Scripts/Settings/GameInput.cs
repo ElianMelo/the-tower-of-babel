@@ -55,7 +55,7 @@ namespace TowerOfBabel.Settings
             new("FreeLook", "Free look / align (hold): free the camera, or turn the player during actions", "Actions", "FreeLook", null, "<Mouse>/rightButton"),
             new("ToggleCursor", "Show or hide the mouse cursor", "Actions", "ToggleCursor", null, "<Keyboard>/backquote"),
             new("Inventory", "Inventory", "Menus", "Inventory", null, "<Keyboard>/i"),
-            new("Upgrade", "Upgrades", "Menus", "Upgrade", null, "<Keyboard>/tab"),
+            new("Upgrade", "Menu (upgrades, inventory, statistics)", "Menus", "Upgrade", null, "<Keyboard>/tab"),
             new("Emote", "Emotes", "Menus", "Emote", null, "<Keyboard>/r"),
             new("Menus", "Menu dock", "Menus", "Menus", null, "<Keyboard>/m"),
             new("Settings", "Settings / back", "Menus", "Settings", null, "<Keyboard>/escape", false),
@@ -87,6 +87,7 @@ namespace TowerOfBabel.Settings
         public static bool SprintPressed => Pressed(ref sprint);
         public static bool DescendHeld => Held(ref descend);
         public static bool InteractPressed => Pressed(ref interact);
+        public static bool InteractHeld => Held(ref interact);
         public static bool ScanPressed => Pressed(ref scan);
         /// <summary>
         /// Held: swaps the camera mode. While walking it frees the camera from the player (or, with the free-camera

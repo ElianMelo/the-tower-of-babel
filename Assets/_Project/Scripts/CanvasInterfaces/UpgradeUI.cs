@@ -22,6 +22,10 @@ namespace TowerOfBabel
         [SerializeField] private GameObject builderBoard;
         [SerializeField] private Button fishingButton;
         [SerializeField] private GameObject fishingBoard;
+        [SerializeField] private Button generalButton;
+        [SerializeField] private GameObject generalBoard;
+        [SerializeField] private Button sculptButton;
+        [SerializeField] private GameObject sculptBoard;
 
         [Header("Input")]
         [SerializeField] private InputActionAsset inputActions;
@@ -97,6 +101,10 @@ namespace TowerOfBabel
                 builderButton.onClick.RemoveListener(ShowBuilderBoard);
             if (fishingButton != null)
                 fishingButton.onClick.RemoveListener(ShowFishingBoard);
+            if (generalButton != null)
+                generalButton.onClick.RemoveListener(ShowGeneralBoard);
+            if (sculptButton != null)
+                sculptButton.onClick.RemoveListener(ShowSculptBoard);
         }
 
         public void Show()
@@ -137,6 +145,8 @@ namespace TowerOfBabel
         public void ShowProcessorBoard() => SelectBoard(UpgradeJob.Process);
         public void ShowBuilderBoard() => SelectBoard(UpgradeJob.Build);
         public void ShowFishingBoard() => SelectBoard(UpgradeJob.Fish);
+        public void ShowGeneralBoard() => SelectBoard(UpgradeJob.General);
+        public void ShowSculptBoard() => SelectBoard(UpgradeJob.Sculpt);
 
         /// <summary>The board object for <paramref name="job"/>, or null when this window has none.</summary>
         public GameObject BoardFor(UpgradeJob job) => job switch
@@ -145,6 +155,8 @@ namespace TowerOfBabel
             UpgradeJob.Process => processorBoard,
             UpgradeJob.Build => builderBoard,
             UpgradeJob.Fish => fishingBoard,
+            UpgradeJob.General => generalBoard,
+            UpgradeJob.Sculpt => sculptBoard,
             _ => null
         };
 
@@ -154,10 +166,12 @@ namespace TowerOfBabel
             UpgradeJob.Process => processorButton,
             UpgradeJob.Build => builderButton,
             UpgradeJob.Fish => fishingButton,
+            UpgradeJob.General => generalButton,
+            UpgradeJob.Sculpt => sculptButton,
             _ => null
         };
 
-        private GameObject[] Boards => new[] { gatherBoard, processorBoard, builderBoard, fishingBoard };
+        private GameObject[] Boards => new[] { generalBoard, gatherBoard, processorBoard, builderBoard, fishingBoard, sculptBoard };
 
         private void SelectBoard(UpgradeJob job)
         {
@@ -304,10 +318,8 @@ namespace TowerOfBabel
                 jobTitleText.text = GetJobTitle(selectedJob);
             foreach(var board in Boards)
                 board?.GetComponent<AeroTreeConnections>()?.Refresh();
-            SetTab(gatherButton, selectedJob == UpgradeJob.Gather);
-            SetTab(processorButton, selectedJob == UpgradeJob.Process);
-            SetTab(builderButton, selectedJob == UpgradeJob.Build);
-            SetTab(fishingButton, selectedJob == UpgradeJob.Fish);
+            foreach (UpgradeJob each in PlayerUpgradeProgress.AllJobs)
+                SetTab(TabFor(each), selectedJob == each);
             if (boardHint != null)
                 boardHint.text = snapshot.AvailablePoints > 0
                     ? "Drag to explore. Hover a skill for details. Click blue skills to unlock."
@@ -428,6 +440,10 @@ namespace TowerOfBabel
                 builderButton.onClick.AddListener(ShowBuilderBoard);
             if (fishingButton != null)
                 fishingButton.onClick.AddListener(ShowFishingBoard);
+            if (generalButton != null)
+                generalButton.onClick.AddListener(ShowGeneralBoard);
+            if (sculptButton != null)
+                sculptButton.onClick.AddListener(ShowSculptBoard);
         }
 
         private void BindToggleAction()
@@ -448,7 +464,8 @@ namespace TowerOfBabel
 
         private void HandleTogglePerformed(InputAction.CallbackContext context)
         {
-            InterfaceManager.Instance?.ToggleUpgrade();
+            // Tab opens the game menu on its last page; the Upgrades page is one of its tabs.
+            InterfaceManager.Instance?.ToggleMenu();
         }
 
         private void RestoreCursorState()
@@ -467,7 +484,7 @@ namespace TowerOfBabel
             inputLockApplied = false;
         }
 
-        private static string GetJobTitle(UpgradeJob job)
+        public static string GetJobTitle(UpgradeJob job)
         {
             return job switch
             {
@@ -475,6 +492,8 @@ namespace TowerOfBabel
                 UpgradeJob.Process => "Processor",
                 UpgradeJob.Build => "Builder",
                 UpgradeJob.Fish => "Fishing",
+                UpgradeJob.General => "General",
+                UpgradeJob.Sculpt => "Sculpting",
                 _ => job.ToString()
             };
         }

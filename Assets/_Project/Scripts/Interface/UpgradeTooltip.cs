@@ -56,8 +56,42 @@ namespace TowerOfBabel.Interface
             UpgradeEffectType.FishRarity => "Rarity Luck",
             UpgradeEffectType.FishBiteSpeed => "Bite Speed",
             UpgradeEffectType.FishPerfectZone => "Perfect Arc",
+            UpgradeEffectType.FishSize => "Fish Size",
+            UpgradeEffectType.FishVelocity => "Fish Velocity",
+            UpgradeEffectType.FishBarSize => "Bar Size",
+            UpgradeEffectType.MoveSpeed => "Speed",
+            UpgradeEffectType.InventoryCapacity => "Bag Capacity",
+            UpgradeEffectType.ChiselChunkSize => "Chunk Size",
+            UpgradeEffectType.ChiselSpeed => "Chisel Speed",
             _ => type.ToString()
         };
+
+        /// <summary>The value as shown on a skill: "+5% luck", "-0.2s", "+3 slots"...</summary>
+        public static string FormatAmount(UpgradeEffectType type, float value)
+        {
+            float shown = type switch
+            {
+                UpgradeEffectType.Efficiency or UpgradeEffectType.FishBiteSpeed or UpgradeEffectType.ChiselSpeed => -value,
+                UpgradeEffectType.FishRarity or UpgradeEffectType.FishSize or UpgradeEffectType.FishVelocity or
+                    UpgradeEffectType.FishBarSize or UpgradeEffectType.MoveSpeed => value * 100f,
+                _ => value
+            };
+            string amount = shown.ToString("+0.###;-0.###;0", CultureInfo.InvariantCulture);
+            return amount + type switch
+            {
+                UpgradeEffectType.Efficiency or UpgradeEffectType.FishBiteSpeed or UpgradeEffectType.ChiselSpeed => "s",
+                UpgradeEffectType.FishRarity => "% luck",
+                UpgradeEffectType.FishPerfectZone => "°",
+                UpgradeEffectType.FishSize => "% range",
+                UpgradeEffectType.FishVelocity => "% calm",
+                UpgradeEffectType.FishBarSize => "% bar",
+                UpgradeEffectType.MoveSpeed => "% speed",
+                UpgradeEffectType.InventoryCapacity => " bag",
+                UpgradeEffectType.ChiselChunkSize => " chunk",
+                _ => ""
+            };
+        }
+        private static string Pct(float value) => Mathf.Abs(value * 100f).ToString("0.#", CultureInfo.InvariantCulture);
         public static string Describe(UpgradeData data)
         {
             string value=Mathf.Abs(data.Value).ToString("0.###",CultureInfo.InvariantCulture);
@@ -68,6 +102,13 @@ namespace TowerOfBabel.Interface
                 UpgradeEffectType.FishRarity => $"Rarer fish bite more often: +{Mathf.Abs(data.Value*100).ToString("0.#",CultureInfo.InvariantCulture)}% luck per rarity tier.",
                 UpgradeEffectType.FishBiteSpeed => $"Fish bite {value} seconds sooner.",
                 UpgradeEffectType.FishPerfectZone => $"Widens the skill check's perfect arc by {value} degrees.",
+                UpgradeEffectType.FishSize => $"Fish roll further from true size: +{Pct(data.Value)}% of the way to super tiny and huge (worth up to 5 size points).",
+                UpgradeEffectType.FishVelocity => $"Fish on the reel dart less: {Pct(data.Value)}% calmer.",
+                UpgradeEffectType.FishBarSize => $"The reel's green catch bar grows by {Pct(data.Value)}% of the track.",
+                UpgradeEffectType.MoveSpeed => $"Walk and run {Pct(data.Value)}% faster.",
+                UpgradeEffectType.InventoryCapacity => $"Your bag holds {value} more of every resource ({value}x4 more fish).",
+                UpgradeEffectType.ChiselChunkSize => $"Each chisel strike breaks away a chunk {value} voxels wider.",
+                UpgradeEffectType.ChiselSpeed => $"Each chisel strike takes {value} seconds less.",
                 _ => $"Increases production by {value} per action."
             };
             string unlock=data.IsLevelFiftyUpgrade ? "Capstone: requires the preceding skill." :

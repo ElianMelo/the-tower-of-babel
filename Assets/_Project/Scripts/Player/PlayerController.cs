@@ -78,6 +78,8 @@ public class PlayerController : MonoBehaviour, IPlayerControlLock
     public bool IsRunToggled => runToggled;
     public void ToggleRun() => runToggled = !runToggled;
     private float Stat(CheatStat stat) => NetworkUpgradeService.Instance != null ? NetworkUpgradeService.Instance.GetLocalCheatStat(stat) : CheatProfile.Default(stat);
+    /// <summary>The General board's movement speed bonus (1 without upgrades).</summary>
+    private float GeneralSpeed => NetworkUpgradeService.Instance != null ? NetworkUpgradeService.Instance.LocalMoveSpeedMultiplier : 1f;
     private int EffectiveExtraJumps => extraJumps + (int)Stat(CheatStat.ExtraJumps);
 
     private void Awake()
@@ -193,7 +195,7 @@ public class PlayerController : MonoBehaviour, IPlayerControlLock
         if (GameInput.SprintPressed)
             ToggleRun();
 
-        float targetSpeed = walkSpeed * Stat(CheatStat.WalkSpeed);
+        float targetSpeed = walkSpeed * Stat(CheatStat.WalkSpeed) * GeneralSpeed;
         isSprinting = false;
         if (isCrouching)
             targetSpeed = crouchSpeed * Stat(CheatStat.CrouchSpeed);
@@ -201,7 +203,7 @@ public class PlayerController : MonoBehaviour, IPlayerControlLock
         {
             // The sprint clips only face forward, so only the forward share of the input speeds up.
             float forward = inputDirection.sqrMagnitude > 1e-4f ? Mathf.Clamp01(inputZ / new Vector2(inputX, inputZ).magnitude) : 1f;
-            targetSpeed = Mathf.Lerp(targetSpeed, sprintSpeed * Stat(CheatStat.SprintSpeed), forward);
+            targetSpeed = Mathf.Lerp(targetSpeed, sprintSpeed * Stat(CheatStat.SprintSpeed) * GeneralSpeed, forward);
             isSprinting = true;
         }
 

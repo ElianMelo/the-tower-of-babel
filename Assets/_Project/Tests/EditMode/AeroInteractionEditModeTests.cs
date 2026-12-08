@@ -34,10 +34,11 @@ namespace TowerOfBabel.Resources.Tests
             Assert.That(scroll.content.parent,Is.EqualTo(scroll.viewport));
             var tooltip=new SerializedObject(ui.GetComponentInChildren<UpgradeUI>(true)).FindProperty("tooltip").objectReferenceValue;
             Assert.That(tooltip,Is.Not.Null);
-            foreach(string name in new[]{"GatherButton","ProcessorButton","BuilderButton","FishingButton"})
+            // Six jobs share the rail (General first, Sculpting last), so the tabs are a little shorter than the old four.
+            foreach(string name in new[]{"GeneralButton","GatherButton","ProcessorButton","BuilderButton","FishingButton","SculptButton"})
             {
                 var tab=(RectTransform)upgrade.Find("SkillRail/"+name);
-                Assert.That(tab.sizeDelta.y,Is.GreaterThanOrEqualTo(90));
+                Assert.That(tab.sizeDelta.y,Is.GreaterThanOrEqualTo(70));
                 Assert.That(tab.GetComponentInChildren<TMP_Text>().fontSize,Is.GreaterThanOrEqualTo(28));
             }
             var emote=ui.transform.Find("AnimationEmote/Visuals");

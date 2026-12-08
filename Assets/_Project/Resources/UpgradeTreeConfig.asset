@@ -1372,421 +1372,1359 @@ MonoBehaviour:
   - job: 3
     upgrades:
     - id: fish_0_0
-      displayName: 'Rarity Luck
+      displayName: 'Fish Size
 
-        +12.5%'
+        +7.5% range'
       row: 0
       column: 0
       isLevelFiftyUpgrade: 0
-      effectType: 3
-      value: 0.125
+      effectType: 6
+      value: 0.074999996
     - id: fish_0_1
-      displayName: 'Bite Speed
+      displayName: 'Rarity Luck
 
-        -0.55s'
+        +10% luck'
       row: 0
       column: 1
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.55
+      effectType: 3
+      value: 0.099999994
     - id: fish_0_2
-      displayName: "Perfect Arc\n+3\xB0"
+      displayName: 'Fish Velocity
+
+        +3.9% calm'
       row: 0
       column: 2
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 3
+      effectType: 7
+      value: 0.039
     - id: fish_0_3
-      displayName: 'Rarity Luck
+      displayName: 'Bar Size
 
-        +12.5%'
+        +1.5% bar'
       row: 0
       column: 3
       isLevelFiftyUpgrade: 0
-      effectType: 3
-      value: 0.125
+      effectType: 8
+      value: 0.015000001
     - id: fish_0_4
-      displayName: 'Bite Speed
+      displayName: 'Fish Size
 
-        -0.55s'
+        +7.5% range'
       row: 0
       column: 4
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.55
+      effectType: 6
+      value: 0.074999996
     - id: fish_0_5
-      displayName: "Perfect Arc\n+3\xB0"
+      displayName: 'Rarity Luck
+
+        +10% luck'
       row: 0
       column: 5
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 3
+      effectType: 3
+      value: 0.099999994
     - id: fish_0_6
-      displayName: 'Rarity Luck
+      displayName: 'Fish Velocity
 
-        +12.5%'
+        +3.9% calm'
       row: 0
       column: 6
       isLevelFiftyUpgrade: 0
-      effectType: 3
-      value: 0.125
+      effectType: 7
+      value: 0.039
     - id: fish_1_0
-      displayName: 'Bite Speed
+      displayName: 'Rarity Luck
 
-        -0.55s'
+        +10% luck'
       row: 1
       column: 0
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.55
+      effectType: 3
+      value: 0.099999994
     - id: fish_1_1
-      displayName: "Perfect Arc\n+2.5\xB0"
+      displayName: 'Fish Velocity
+
+        +3.1% calm'
       row: 1
       column: 1
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 2.5
+      effectType: 7
+      value: 0.031
     - id: fish_1_2
-      displayName: 'Rarity Luck
+      displayName: 'Bar Size
 
-        +10%'
+        +1.2% bar'
       row: 1
       column: 2
       isLevelFiftyUpgrade: 0
-      effectType: 3
-      value: 0.1
+      effectType: 8
+      value: 0.012
     - id: fish_1_3
-      displayName: 'Bite Speed
+      displayName: 'Fish Size
 
-        -0.45s'
+        +6% range'
       row: 1
       column: 3
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.45
+      effectType: 6
+      value: 0.06
     - id: fish_1_4
-      displayName: "Perfect Arc\n+2.5\xB0"
+      displayName: 'Rarity Luck
+
+        +8% luck'
       row: 1
       column: 4
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 2.5
+      effectType: 3
+      value: 0.08
     - id: fish_1_5
-      displayName: 'Rarity Luck
+      displayName: 'Fish Velocity
 
-        +10%'
+        +3.1% calm'
       row: 1
       column: 5
       isLevelFiftyUpgrade: 0
-      effectType: 3
-      value: 0.1
+      effectType: 7
+      value: 0.031
     - id: fish_1_6
-      displayName: 'Bite Speed
+      displayName: 'Bar Size
 
-        -0.55s'
+        +1.5% bar'
       row: 1
       column: 6
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.55
+      effectType: 8
+      value: 0.015000001
     - id: fish_2_0
-      displayName: "Perfect Arc\n+3\xB0"
+      displayName: 'Fish Velocity
+
+        +3.9% calm'
       row: 2
       column: 0
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 3
+      effectType: 7
+      value: 0.039
     - id: fish_2_1
-      displayName: 'Rarity Luck
+      displayName: 'Bar Size
 
-        +10%'
+        +1.2% bar'
       row: 2
       column: 1
       isLevelFiftyUpgrade: 0
-      effectType: 3
-      value: 0.1
+      effectType: 8
+      value: 0.012
     - id: fish_2_2
-      displayName: 'Bite Speed
+      displayName: 'Fish Size
 
-        -0.35s'
+        +4.5% range'
       row: 2
       column: 2
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.35
+      effectType: 6
+      value: 0.044999998
     - id: fish_2_3
-      displayName: "Perfect Arc\n+2\xB0"
+      displayName: 'Rarity Luck
+
+        +6% luck'
       row: 2
       column: 3
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 2
+      effectType: 3
+      value: 0.06
     - id: fish_2_4
-      displayName: 'Rarity Luck
+      displayName: 'Fish Velocity
 
-        +7.5%'
+        +2.3% calm'
       row: 2
       column: 4
       isLevelFiftyUpgrade: 0
-      effectType: 3
-      value: 0.075
+      effectType: 7
+      value: 0.023
     - id: fish_2_5
-      displayName: 'Bite Speed
+      displayName: 'Bar Size
 
-        -0.45s'
+        +1.2% bar'
       row: 2
       column: 5
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.45
+      effectType: 8
+      value: 0.012
     - id: fish_2_6
-      displayName: "Perfect Arc\n+3\xB0"
+      displayName: 'Fish Size
+
+        +7.5% range'
       row: 2
       column: 6
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 3
+      effectType: 6
+      value: 0.074999996
     - id: fish_3_0
-      displayName: 'Rarity Luck
+      displayName: 'Bar Size
 
-        +12.5%'
+        +1.5% bar'
       row: 3
       column: 0
       isLevelFiftyUpgrade: 0
-      effectType: 3
-      value: 0.125
+      effectType: 8
+      value: 0.015000001
     - id: fish_3_1
-      displayName: 'Bite Speed
+      displayName: 'Fish Size
 
-        -0.45s'
+        +6% range'
       row: 3
       column: 1
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.45
+      effectType: 6
+      value: 0.06
     - id: fish_3_2
-      displayName: "Perfect Arc\n+2\xB0"
+      displayName: 'Rarity Luck
+
+        +6% luck'
       row: 3
       column: 2
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 2
+      effectType: 3
+      value: 0.06
     - id: fish_3_3
-      displayName: 'Rarity Luck
+      displayName: 'Fish Velocity
 
-        +5%'
+        +1.5% calm'
       row: 3
       column: 3
       isLevelFiftyUpgrade: 0
-      effectType: 3
-      value: 0.05
+      effectType: 7
+      value: 0.015
     - id: fish_3_4
-      displayName: 'Bite Speed
+      displayName: 'Bar Size
 
-        -0.35s'
+        +0.9% bar'
       row: 3
       column: 4
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.35
+      effectType: 8
+      value: 0.009
     - id: fish_3_5
-      displayName: "Perfect Arc\n+2.5\xB0"
+      displayName: 'Fish Size
+
+        +6% range'
       row: 3
       column: 5
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 2.5
+      effectType: 6
+      value: 0.06
     - id: fish_3_6
       displayName: 'Rarity Luck
 
-        +12.5%'
+        +10% luck'
       row: 3
       column: 6
       isLevelFiftyUpgrade: 0
       effectType: 3
-      value: 0.125
+      value: 0.099999994
     - id: fish_4_0
-      displayName: 'Bite Speed
+      displayName: 'Fish Size
 
-        -0.55s'
+        +7.5% range'
       row: 4
       column: 0
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.55
+      effectType: 6
+      value: 0.074999996
     - id: fish_4_1
-      displayName: "Perfect Arc\n+2.5\xB0"
+      displayName: 'Rarity Luck
+
+        +8% luck'
       row: 4
       column: 1
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 2.5
+      effectType: 3
+      value: 0.08
     - id: fish_4_2
-      displayName: 'Rarity Luck
+      displayName: 'Fish Velocity
 
-        +7.5%'
+        +2.3% calm'
       row: 4
       column: 2
       isLevelFiftyUpgrade: 0
-      effectType: 3
-      value: 0.075
+      effectType: 7
+      value: 0.023
     - id: fish_4_3
-      displayName: 'Bite Speed
+      displayName: 'Bar Size
 
-        -0.35s'
+        +0.9% bar'
       row: 4
       column: 3
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.35
+      effectType: 8
+      value: 0.009
     - id: fish_4_4
-      displayName: "Perfect Arc\n+2\xB0"
+      displayName: 'Fish Size
+
+        +4.5% range'
       row: 4
       column: 4
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 2
+      effectType: 6
+      value: 0.044999998
     - id: fish_4_5
       displayName: 'Rarity Luck
 
-        +10%'
+        +8% luck'
       row: 4
       column: 5
       isLevelFiftyUpgrade: 0
       effectType: 3
-      value: 0.1
+      value: 0.08
     - id: fish_4_6
-      displayName: 'Bite Speed
+      displayName: 'Fish Velocity
 
-        -0.55s'
+        +3.9% calm'
       row: 4
       column: 6
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.55
+      effectType: 7
+      value: 0.039
     - id: fish_5_0
-      displayName: "Perfect Arc\n+3\xB0"
+      displayName: 'Rarity Luck
+
+        +10% luck'
       row: 5
       column: 0
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 3
+      effectType: 3
+      value: 0.099999994
     - id: fish_5_1
-      displayName: 'Rarity Luck
+      displayName: 'Fish Velocity
 
-        +10%'
+        +3.1% calm'
       row: 5
       column: 1
       isLevelFiftyUpgrade: 0
-      effectType: 3
-      value: 0.1
+      effectType: 7
+      value: 0.031
     - id: fish_5_2
-      displayName: 'Bite Speed
+      displayName: 'Bar Size
 
-        -0.45s'
+        +1.2% bar'
       row: 5
       column: 2
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.45
+      effectType: 8
+      value: 0.012
     - id: fish_5_3
-      displayName: "Perfect Arc\n+2.5\xB0"
+      displayName: 'Fish Size
+
+        +6% range'
       row: 5
       column: 3
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 2.5
+      effectType: 6
+      value: 0.06
     - id: fish_5_4
       displayName: 'Rarity Luck
 
-        +10%'
+        +8% luck'
       row: 5
       column: 4
       isLevelFiftyUpgrade: 0
       effectType: 3
-      value: 0.1
+      value: 0.08
     - id: fish_5_5
-      displayName: 'Bite Speed
+      displayName: 'Fish Velocity
 
-        -0.45s'
+        +3.1% calm'
       row: 5
       column: 5
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.45
+      effectType: 7
+      value: 0.031
     - id: fish_5_6
-      displayName: "Perfect Arc\n+3\xB0"
+      displayName: 'Bar Size
+
+        +1.5% bar'
       row: 5
       column: 6
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 3
+      effectType: 8
+      value: 0.015000001
     - id: fish_6_0
-      displayName: 'Rarity Luck
+      displayName: 'Fish Velocity
 
-        +12.5%'
+        +3.9% calm'
       row: 6
       column: 0
       isLevelFiftyUpgrade: 0
-      effectType: 3
-      value: 0.125
+      effectType: 7
+      value: 0.039
     - id: fish_6_1
-      displayName: 'Bite Speed
+      displayName: 'Bar Size
 
-        -0.55s'
+        +1.5% bar'
       row: 6
       column: 1
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.55
+      effectType: 8
+      value: 0.015000001
     - id: fish_6_2
-      displayName: "Perfect Arc\n+3\xB0"
+      displayName: 'Fish Size
+
+        +7.5% range'
       row: 6
       column: 2
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 3
+      effectType: 6
+      value: 0.074999996
     - id: fish_6_3
       displayName: 'Rarity Luck
 
-        +12.5%'
+        +10% luck'
       row: 6
       column: 3
       isLevelFiftyUpgrade: 0
       effectType: 3
-      value: 0.125
+      value: 0.099999994
     - id: fish_6_4
-      displayName: 'Bite Speed
+      displayName: 'Fish Velocity
 
-        -0.55s'
+        +3.9% calm'
       row: 6
       column: 4
       isLevelFiftyUpgrade: 0
-      effectType: 4
-      value: 0.55
+      effectType: 7
+      value: 0.039
     - id: fish_6_5
-      displayName: "Perfect Arc\n+3\xB0"
+      displayName: 'Bar Size
+
+        +1.5% bar'
       row: 6
       column: 5
       isLevelFiftyUpgrade: 0
-      effectType: 5
-      value: 3
+      effectType: 8
+      value: 0.015000001
     - id: fish_6_6
-      displayName: 'Rarity Luck
+      displayName: 'Fish Size
 
-        +12.5%'
+        +7.5% range'
       row: 6
       column: 6
       isLevelFiftyUpgrade: 0
-      effectType: 3
-      value: 0.125
+      effectType: 6
+      value: 0.074999996
     - id: fish_50
       displayName: 'Level 50
 
 
-        Rarity Luck +30%'
+        Fish Size +30% range'
       row: 6
       column: 3
       isLevelFiftyUpgrade: 1
-      effectType: 3
+      effectType: 6
       value: 0.3
+  - job: 4
+    upgrades:
+    - id: general_0_0
+      displayName: 'Speed
+
+        +1.5% speed'
+      row: 0
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.015000001
+    - id: general_0_1
+      displayName: 'Bag Capacity
+
+        +5 bag'
+      row: 0
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 5
+    - id: general_0_2
+      displayName: 'Speed
+
+        +1.5% speed'
+      row: 0
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.015000001
+    - id: general_0_3
+      displayName: 'Bag Capacity
+
+        +5 bag'
+      row: 0
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 5
+    - id: general_0_4
+      displayName: 'Speed
+
+        +1.5% speed'
+      row: 0
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.015000001
+    - id: general_0_5
+      displayName: 'Bag Capacity
+
+        +5 bag'
+      row: 0
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 5
+    - id: general_0_6
+      displayName: 'Speed
+
+        +1.5% speed'
+      row: 0
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.015000001
+    - id: general_1_0
+      displayName: 'Bag Capacity
+
+        +5 bag'
+      row: 1
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 5
+    - id: general_1_1
+      displayName: 'Speed
+
+        +1.2% speed'
+      row: 1
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.012
+    - id: general_1_2
+      displayName: 'Bag Capacity
+
+        +4 bag'
+      row: 1
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 4
+    - id: general_1_3
+      displayName: 'Speed
+
+        +1.2% speed'
+      row: 1
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.012
+    - id: general_1_4
+      displayName: 'Bag Capacity
+
+        +4 bag'
+      row: 1
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 4
+    - id: general_1_5
+      displayName: 'Speed
+
+        +1.2% speed'
+      row: 1
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.012
+    - id: general_1_6
+      displayName: 'Bag Capacity
+
+        +5 bag'
+      row: 1
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 5
+    - id: general_2_0
+      displayName: 'Speed
+
+        +1.5% speed'
+      row: 2
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.015000001
+    - id: general_2_1
+      displayName: 'Bag Capacity
+
+        +4 bag'
+      row: 2
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 4
+    - id: general_2_2
+      displayName: 'Speed
+
+        +0.9% speed'
+      row: 2
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.009
+    - id: general_2_3
+      displayName: 'Bag Capacity
+
+        +3 bag'
+      row: 2
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 3
+    - id: general_2_4
+      displayName: 'Speed
+
+        +0.9% speed'
+      row: 2
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.009
+    - id: general_2_5
+      displayName: 'Bag Capacity
+
+        +4 bag'
+      row: 2
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 4
+    - id: general_2_6
+      displayName: 'Speed
+
+        +1.5% speed'
+      row: 2
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.015000001
+    - id: general_3_0
+      displayName: 'Bag Capacity
+
+        +5 bag'
+      row: 3
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 5
+    - id: general_3_1
+      displayName: 'Speed
+
+        +1.2% speed'
+      row: 3
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.012
+    - id: general_3_2
+      displayName: 'Bag Capacity
+
+        +3 bag'
+      row: 3
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 3
+    - id: general_3_3
+      displayName: 'Speed
+
+        +0.6% speed'
+      row: 3
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.006
+    - id: general_3_4
+      displayName: 'Bag Capacity
+
+        +3 bag'
+      row: 3
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 3
+    - id: general_3_5
+      displayName: 'Speed
+
+        +1.2% speed'
+      row: 3
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.012
+    - id: general_3_6
+      displayName: 'Bag Capacity
+
+        +5 bag'
+      row: 3
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 5
+    - id: general_4_0
+      displayName: 'Speed
+
+        +1.5% speed'
+      row: 4
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.015000001
+    - id: general_4_1
+      displayName: 'Bag Capacity
+
+        +4 bag'
+      row: 4
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 4
+    - id: general_4_2
+      displayName: 'Speed
+
+        +0.9% speed'
+      row: 4
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.009
+    - id: general_4_3
+      displayName: 'Bag Capacity
+
+        +3 bag'
+      row: 4
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 3
+    - id: general_4_4
+      displayName: 'Speed
+
+        +0.9% speed'
+      row: 4
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.009
+    - id: general_4_5
+      displayName: 'Bag Capacity
+
+        +4 bag'
+      row: 4
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 4
+    - id: general_4_6
+      displayName: 'Speed
+
+        +1.5% speed'
+      row: 4
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.015000001
+    - id: general_5_0
+      displayName: 'Bag Capacity
+
+        +5 bag'
+      row: 5
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 5
+    - id: general_5_1
+      displayName: 'Speed
+
+        +1.2% speed'
+      row: 5
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.012
+    - id: general_5_2
+      displayName: 'Bag Capacity
+
+        +4 bag'
+      row: 5
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 4
+    - id: general_5_3
+      displayName: 'Speed
+
+        +1.2% speed'
+      row: 5
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.012
+    - id: general_5_4
+      displayName: 'Bag Capacity
+
+        +4 bag'
+      row: 5
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 4
+    - id: general_5_5
+      displayName: 'Speed
+
+        +1.2% speed'
+      row: 5
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.012
+    - id: general_5_6
+      displayName: 'Bag Capacity
+
+        +5 bag'
+      row: 5
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 5
+    - id: general_6_0
+      displayName: 'Speed
+
+        +1.5% speed'
+      row: 6
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.015000001
+    - id: general_6_1
+      displayName: 'Bag Capacity
+
+        +5 bag'
+      row: 6
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 5
+    - id: general_6_2
+      displayName: 'Speed
+
+        +1.5% speed'
+      row: 6
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.015000001
+    - id: general_6_3
+      displayName: 'Bag Capacity
+
+        +5 bag'
+      row: 6
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 5
+    - id: general_6_4
+      displayName: 'Speed
+
+        +1.5% speed'
+      row: 6
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.015000001
+    - id: general_6_5
+      displayName: 'Bag Capacity
+
+        +5 bag'
+      row: 6
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 10
+      value: 5
+    - id: general_6_6
+      displayName: 'Speed
+
+        +1.5% speed'
+      row: 6
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 9
+      value: 0.015000001
+    - id: general_50
+      displayName: 'Level 50
+
+
+        Bag Capacity +25 bag'
+      row: 6
+      column: 3
+      isLevelFiftyUpgrade: 1
+      effectType: 10
+      value: 25
+  - job: 5
+    upgrades:
+    - id: sculpt_0_0
+      displayName: 'Chunk Size
+
+        +0.15 chunk'
+      row: 0
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.14999999
+    - id: sculpt_0_1
+      displayName: 'Chisel Speed
+
+        -0.039s'
+      row: 0
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.039
+    - id: sculpt_0_2
+      displayName: 'Chunk Size
+
+        +0.15 chunk'
+      row: 0
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.14999999
+    - id: sculpt_0_3
+      displayName: 'Chisel Speed
+
+        -0.039s'
+      row: 0
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.039
+    - id: sculpt_0_4
+      displayName: 'Chunk Size
+
+        +0.15 chunk'
+      row: 0
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.14999999
+    - id: sculpt_0_5
+      displayName: 'Chisel Speed
+
+        -0.039s'
+      row: 0
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.039
+    - id: sculpt_0_6
+      displayName: 'Chunk Size
+
+        +0.15 chunk'
+      row: 0
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.14999999
+    - id: sculpt_1_0
+      displayName: 'Chisel Speed
+
+        -0.039s'
+      row: 1
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.039
+    - id: sculpt_1_1
+      displayName: 'Chunk Size
+
+        +0.12 chunk'
+      row: 1
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.12
+    - id: sculpt_1_2
+      displayName: 'Chisel Speed
+
+        -0.031s'
+      row: 1
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.031
+    - id: sculpt_1_3
+      displayName: 'Chunk Size
+
+        +0.12 chunk'
+      row: 1
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.12
+    - id: sculpt_1_4
+      displayName: 'Chisel Speed
+
+        -0.031s'
+      row: 1
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.031
+    - id: sculpt_1_5
+      displayName: 'Chunk Size
+
+        +0.12 chunk'
+      row: 1
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.12
+    - id: sculpt_1_6
+      displayName: 'Chisel Speed
+
+        -0.039s'
+      row: 1
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.039
+    - id: sculpt_2_0
+      displayName: 'Chunk Size
+
+        +0.15 chunk'
+      row: 2
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.14999999
+    - id: sculpt_2_1
+      displayName: 'Chisel Speed
+
+        -0.031s'
+      row: 2
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.031
+    - id: sculpt_2_2
+      displayName: 'Chunk Size
+
+        +0.09 chunk'
+      row: 2
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.089999996
+    - id: sculpt_2_3
+      displayName: 'Chisel Speed
+
+        -0.023s'
+      row: 2
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.023
+    - id: sculpt_2_4
+      displayName: 'Chunk Size
+
+        +0.09 chunk'
+      row: 2
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.089999996
+    - id: sculpt_2_5
+      displayName: 'Chisel Speed
+
+        -0.031s'
+      row: 2
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.031
+    - id: sculpt_2_6
+      displayName: 'Chunk Size
+
+        +0.15 chunk'
+      row: 2
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.14999999
+    - id: sculpt_3_0
+      displayName: 'Chisel Speed
+
+        -0.039s'
+      row: 3
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.039
+    - id: sculpt_3_1
+      displayName: 'Chunk Size
+
+        +0.12 chunk'
+      row: 3
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.12
+    - id: sculpt_3_2
+      displayName: 'Chisel Speed
+
+        -0.023s'
+      row: 3
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.023
+    - id: sculpt_3_3
+      displayName: 'Chunk Size
+
+        +0.06 chunk'
+      row: 3
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.06
+    - id: sculpt_3_4
+      displayName: 'Chisel Speed
+
+        -0.023s'
+      row: 3
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.023
+    - id: sculpt_3_5
+      displayName: 'Chunk Size
+
+        +0.12 chunk'
+      row: 3
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.12
+    - id: sculpt_3_6
+      displayName: 'Chisel Speed
+
+        -0.039s'
+      row: 3
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.039
+    - id: sculpt_4_0
+      displayName: 'Chunk Size
+
+        +0.15 chunk'
+      row: 4
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.14999999
+    - id: sculpt_4_1
+      displayName: 'Chisel Speed
+
+        -0.031s'
+      row: 4
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.031
+    - id: sculpt_4_2
+      displayName: 'Chunk Size
+
+        +0.09 chunk'
+      row: 4
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.089999996
+    - id: sculpt_4_3
+      displayName: 'Chisel Speed
+
+        -0.023s'
+      row: 4
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.023
+    - id: sculpt_4_4
+      displayName: 'Chunk Size
+
+        +0.09 chunk'
+      row: 4
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.089999996
+    - id: sculpt_4_5
+      displayName: 'Chisel Speed
+
+        -0.031s'
+      row: 4
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.031
+    - id: sculpt_4_6
+      displayName: 'Chunk Size
+
+        +0.15 chunk'
+      row: 4
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.14999999
+    - id: sculpt_5_0
+      displayName: 'Chisel Speed
+
+        -0.039s'
+      row: 5
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.039
+    - id: sculpt_5_1
+      displayName: 'Chunk Size
+
+        +0.12 chunk'
+      row: 5
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.12
+    - id: sculpt_5_2
+      displayName: 'Chisel Speed
+
+        -0.031s'
+      row: 5
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.031
+    - id: sculpt_5_3
+      displayName: 'Chunk Size
+
+        +0.12 chunk'
+      row: 5
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.12
+    - id: sculpt_5_4
+      displayName: 'Chisel Speed
+
+        -0.031s'
+      row: 5
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.031
+    - id: sculpt_5_5
+      displayName: 'Chunk Size
+
+        +0.12 chunk'
+      row: 5
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.12
+    - id: sculpt_5_6
+      displayName: 'Chisel Speed
+
+        -0.039s'
+      row: 5
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.039
+    - id: sculpt_6_0
+      displayName: 'Chunk Size
+
+        +0.15 chunk'
+      row: 6
+      column: 0
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.14999999
+    - id: sculpt_6_1
+      displayName: 'Chisel Speed
+
+        -0.039s'
+      row: 6
+      column: 1
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.039
+    - id: sculpt_6_2
+      displayName: 'Chunk Size
+
+        +0.15 chunk'
+      row: 6
+      column: 2
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.14999999
+    - id: sculpt_6_3
+      displayName: 'Chisel Speed
+
+        -0.039s'
+      row: 6
+      column: 3
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.039
+    - id: sculpt_6_4
+      displayName: 'Chunk Size
+
+        +0.15 chunk'
+      row: 6
+      column: 4
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.14999999
+    - id: sculpt_6_5
+      displayName: 'Chisel Speed
+
+        -0.039s'
+      row: 6
+      column: 5
+      isLevelFiftyUpgrade: 0
+      effectType: 12
+      value: 0.039
+    - id: sculpt_6_6
+      displayName: 'Chunk Size
+
+        +0.15 chunk'
+      row: 6
+      column: 6
+      isLevelFiftyUpgrade: 0
+      effectType: 11
+      value: 0.14999999
+    - id: sculpt_50
+      displayName: 'Level 50
+
+
+        Chunk Size +0.5 chunk'
+      row: 6
+      column: 3
+      isLevelFiftyUpgrade: 1
+      effectType: 11
+      value: 0.5

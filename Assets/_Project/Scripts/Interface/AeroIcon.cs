@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace TowerOfBabel.Interface
 {
-    public enum AeroIconKind { Leaf, Tower, Cube, Music, Globe, Bag, Close, Arrow, Sparkle, Pickaxe, Gear, Fish }
+    public enum AeroIconKind { Leaf, Tower, Cube, Music, Globe, Bag, Close, Arrow, Sparkle, Pickaxe, Gear, Fish, Chisel, Star, Chart }
 
     /// <summary>Resolution-independent pictograms; each authored icon is reused through a prefab.</summary>
     [RequireComponent(typeof(CanvasRenderer))]
@@ -70,6 +70,22 @@ namespace TowerOfBabel.Interface
                 case AeroIconKind.Sparkle:
                     Triangle(mesh,new(.5f,.9f),new(.4f,.5f),new(.6f,.5f)); Triangle(mesh,new(.5f,.1f),new(.4f,.5f),new(.6f,.5f));
                     Triangle(mesh,new(.1f,.5f),new(.5f,.4f),new(.5f,.6f)); Triangle(mesh,new(.9f,.5f),new(.5f,.4f),new(.5f,.6f)); break;
+                case AeroIconKind.Chisel:
+                    // A chisel blade striking a block, with a chip flying off.
+                    Line(mesh,.62f,.84f,.38f,.4f,.11f); Triangle(mesh,new(.33f,.43f),new(.45f,.37f),new(.33f,.28f));
+                    Quad(mesh,.14f,.12f,.5f,.24f); Triangle(mesh,new(.66f,.26f),new(.78f,.34f),new(.72f,.18f)); break;
+                case AeroIconKind.Star:
+                    for(int i=0;i<5;i++)
+                    {
+                        float a=Mathf.PI*.5f+i*Mathf.PI*2/5,b=a+Mathf.PI/5,c=a-Mathf.PI/5;
+                        Vector2 tip=new(.5f+Mathf.Cos(a)*.4f,.5f+Mathf.Sin(a)*.4f);
+                        Vector2 left=new(.5f+Mathf.Cos(b)*.17f,.5f+Mathf.Sin(b)*.17f), right=new(.5f+Mathf.Cos(c)*.17f,.5f+Mathf.Sin(c)*.17f);
+                        Triangle(mesh,tip,left,right); Triangle(mesh,new(.5f,.5f),right,left);
+                    }
+                    break;
+                case AeroIconKind.Chart:
+                    Quad(mesh,.18f,.16f,.32f,.46f); Quad(mesh,.43f,.16f,.57f,.7f); Quad(mesh,.68f,.16f,.82f,.58f);
+                    Line(mesh,.12f,.12f,.88f,.12f,.035f); break;
                 default:
                     for(int i=0;i<36;i++) { float a=i*Mathf.PI*2/36, b=(i+1)*Mathf.PI*2/36;
                         Line(mesh,.5f+Mathf.Cos(a)*.34f,.5f+Mathf.Sin(a)*.34f,.5f+Mathf.Cos(b)*.34f,.5f+Mathf.Sin(b)*.34f,.035f); }
