@@ -21,6 +21,7 @@ namespace TowerOfBabel.Networking.Buildings
             public ChunkKey ChunkKey;
             public int LocalIndex;
             public int ResourceCost;
+            public TowerOfBabel.Resources.ResourceType ResourceType;
             public Coroutine Routine;
         }
 
@@ -116,12 +117,13 @@ namespace TowerOfBabel.Networking.Buildings
                 !chunkManager.CanConstructAsset(key, localIndex) ||
                 asset.Stage >= ChunkAssetData.CompletedStage ||
                 Vector3.Distance(claimedPlayerPosition, asset.Position) > maximumInteractionDistance ||
+                definition.InteractionOverride != null ||
                 !instant && (NetworkResourceService.Instance == null ||
-                !NetworkResourceService.Instance.ServerHasAtLeast(sender, definition.ResourceType,
+                !NetworkResourceService.Instance.ServerHasAtLeast(sender, definition.ResourceTypeForStage(asset.Stage),
                     upgrades != null
                         ? upgrades.GetServerActionCost(sender, UpgradeJob.Build,
-                            definition.ResourceCostPerStage)
-                        : definition.ResourceCostPerStage)))
+                            definition.CostPerStageFor(asset.Stage))
+                        : definition.CostPerStageFor(asset.Stage))))
             {
                 RejectBuildTargetRpc(sender, floor, x, z, localIndex);
                 return;
@@ -133,12 +135,14 @@ namespace TowerOfBabel.Networking.Buildings
                 ApplyStageObserversRpc(floor, x, z, localIndex, ChunkAssetData.CompletedStage);
                 upgrades.ServerGrantActionExperience(sender, UpgradeJob.Build, worldPosition: asset.Position + Vector3.up * .75f,
                     actionLabel: $"Built {asset.AssetType} · stage 10/10");
+                TowerOfBabel.Networking.Statistics.NetworkStatisticsService.Instance?.ServerRecordBuilt(sender, asset.AssetType,
+                    ChunkAssetData.CompletedStage - asset.Stage, true);
                 return;
             }
 
             int resourceCost = upgrades != null
-                ? upgrades.GetServerActionCost(sender, UpgradeJob.Build, definition.ResourceCostPerStage)
-                : definition.ResourceCostPerStage;
+                ? upgrades.GetServerActionCost(sender, UpgradeJob.Build, definition.CostPerStageFor(asset.Stage))
+                : definition.CostPerStageFor(asset.Stage);
             float duration = upgrades != null
                 ? upgrades.GetServerActionDuration(sender, UpgradeJob.Build, definition.InteractionDuration)
                 : definition.InteractionDuration;
@@ -146,7 +150,8 @@ namespace TowerOfBabel.Networking.Buildings
             {
                 ChunkKey = key,
                 LocalIndex = localIndex,
-                ResourceCost = resourceCost
+                ResourceCost = resourceCost,
+                ResourceType = definition.ResourceTypeForStage(asset.Stage)
             };
             build.Routine = StartCoroutine(CompleteBuildAfterDelay(sender, build,
                 duration));
@@ -178,7 +183,8 @@ namespace TowerOfBabel.Networking.Buildings
                 !chunkManager.CanConstructAsset(build.ChunkKey, build.LocalIndex) ||
                 asset.Stage >= ChunkAssetData.CompletedStage ||
                 NetworkResourceService.Instance == null ||
-                !NetworkResourceService.Instance.ServerHasAtLeast(connection, definition.ResourceType,
+                definition.ResourceTypeForStage(asset.Stage) != build.ResourceType ||
+                !NetworkResourceService.Instance.ServerHasAtLeast(connection, build.ResourceType,
                     build.ResourceCost) ||
                 !chunkManager.TryAdvanceAssetStage(build.ChunkKey, build.LocalIndex, out byte appliedStage))
             {
@@ -187,7 +193,7 @@ namespace TowerOfBabel.Networking.Buildings
                 yield break;
             }
 
-            if (!NetworkResourceService.Instance.TryConsumeServer(connection, definition.ResourceType,
+            if (!NetworkResourceService.Instance.TryConsumeServer(connection, build.ResourceType,
                     build.ResourceCost, out int authoritativeAmount))
             {
                 chunkManager.SetAssetStage(build.ChunkKey, build.LocalIndex, asset.Stage);
@@ -203,8 +209,10 @@ namespace TowerOfBabel.Networking.Buildings
 
             ApplyStageObserversRpc(build.ChunkKey.FloorIndex, build.ChunkKey.X, build.ChunkKey.Z,
                 build.LocalIndex, appliedStage);
-            NetworkResourceService.Instance.SendAuthoritativeAmount(connection, definition.ResourceType,
+            NetworkResourceService.Instance.SendAuthoritativeAmount(connection, build.ResourceType,
                 authoritativeAmount);
+            TowerOfBabel.Networking.Statistics.NetworkStatisticsService.Instance?.ServerRecordBuilt(connection, asset.AssetType,
+                appliedStage - asset.Stage, appliedStage >= ChunkAssetData.CompletedStage);
             NetworkUpgradeService.Instance?.ServerGrantActionExperience(connection, UpgradeJob.Build,
                 worldPosition: asset.Position+Vector3.up*.75f,
                 actionLabel: $"Built {asset.AssetType} · stage {appliedStage}/{ChunkAssetData.CompletedStage}");

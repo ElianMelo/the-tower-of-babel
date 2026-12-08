@@ -24,6 +24,10 @@ namespace TowerOfBabel.Buildings
         [Header("Build Cost")]
         [SerializeField] private ResourceType resourceType = ResourceType.Stone;
         [SerializeField, Min(1)] private int resourceCostPerStage = 1;
+        [Tooltip("From this stage on (0 = never) each stage costs the late resource below instead; the aquaria take fish from stage 5.")]
+        [SerializeField, Range(0, ChunkAssetData.CompletedStage)] private byte lateCostFromStage;
+        [SerializeField] private ResourceType lateResourceType = ResourceType.Fish;
+        [SerializeField, Min(1)] private int lateCostPerStage = 1;
 
         [Header("Interaction")]
         [SerializeField, Min(0.01f)] private float interactionDuration = 3f;
@@ -51,22 +55,57 @@ namespace TowerOfBabel.Buildings
         private bool scanHighlighted;
 
         public string ObjectName => gameObject.name;
-        public ResourceType InteractionResourceType => resourceType;
-        public InteractionResourceData InteractionResources => InteractionResourceData.Build(resourceType,EffectiveResourceCost);
+        public ResourceType InteractionResourceType => CurrentResourceType;
+        public InteractionResourceData InteractionResources => InteractionResourceData.Build(CurrentResourceType,EffectiveResourceCost);
         public string DetailText => IsComplete
             ? "Construction complete"
-            : $"Stage {currentStage}/{ChunkAssetData.CompletedStage} - {EffectiveResourceCost} {ResourceTypeNames.Display(resourceType)}";
+            : $"Stage {currentStage}/{ChunkAssetData.CompletedStage} - {EffectiveResourceCost} {ResourceTypeNames.Display(CurrentResourceType)}";
         public Color DetailColor => IsComplete ? CompleteColor : HasLocalResources ? AvailableColor : UnavailableColor;
         public bool InstantBuildEnabled => NetworkUpgradeService.Instance != null && NetworkUpgradeService.Instance.GetLocalCheatStat(TowerOfBabel.Cheats.CheatStat.InstantBuild) > .5f;
         public string PromptText => IsComplete
             ? "Complete"
-            : InstantBuildEnabled ? "Press 'E' - instant build" : HasLocalResources ? "Press 'E'" : $"Need {EffectiveResourceCost} {ResourceTypeNames.Display(resourceType)}";
+            : InstantBuildEnabled ? "Press 'E' - instant build" : HasLocalResources ? "Press 'E'" : $"Need {EffectiveResourceCost} {ResourceTypeNames.Display(CurrentResourceType)}";
         public float Duration => EffectiveInteractionDuration;
         public bool CanInteract => IsConstructionAvailable && (InstantBuildEnabled || HasLocalResources);
         public bool IsConstructionAvailable => isActiveAndEnabled && isBound && !IsComplete &&
             chunkManager != null && chunkManager.CanConstructAsset(chunkKey, localIndex);
         public ResourceType ResourceType => resourceType;
         public int ResourceCostPerStage => resourceCostPerStage;
+        public byte LateCostFromStage => lateCostFromStage;
+        public ResourceType LateResourceType => lateResourceType;
+        public int LateCostPerStage => lateCostPerStage;
+
+        /// <summary>The resource the step from <paramref name="stage"/> to the next one costs.</summary>
+        public ResourceType ResourceTypeForStage(byte stage) =>
+            lateCostFromStage > 0 && stage >= lateCostFromStage ? lateResourceType : resourceType;
+
+        /// <summary>The base cost (before Build upgrades) of the step from <paramref name="stage"/> to the next one.</summary>
+        public int CostPerStageFor(byte stage) =>
+            lateCostFromStage > 0 && stage >= lateCostFromStage ? lateCostPerStage : resourceCostPerStage;
+
+        public ResourceType CurrentResourceType => ResourceTypeForStage(currentStage);
+
+        public void ConfigureLateCost(byte fromStage, ResourceType type, int costPerStage)
+        {
+            lateCostFromStage = (byte)Mathf.Clamp(fromStage, 0, ChunkAssetData.CompletedStage);
+            lateResourceType = type;
+            lateCostPerStage = Mathf.Max(1, costPerStage);
+        }
+
+        /// <summary>
+        /// A component on the same object that takes over the crosshair interaction (a statue is chiselled, not
+        /// built), or null. The raycaster uses it in place of this building.
+        /// </summary>
+        public IInteractable InteractionOverride
+        {
+            get
+            {
+                if (!overrideResolved) { interactionOverride = GetComponent<TowerOfBabel.Statues.Statue>(); overrideResolved = true; }
+                return interactionOverride;
+            }
+        }
+        private IInteractable interactionOverride;
+        private bool overrideResolved;
         public float InteractionDuration => interactionDuration;
         public int EffectiveResourceCost
         {
@@ -74,9 +113,10 @@ namespace TowerOfBabel.Buildings
             {
                 NetworkUpgradeService upgrades = NetworkUpgradeService.Instance;
                 if (InstantBuildEnabled) return 0;
+                int baseCost = CostPerStageFor(currentStage);
                 return upgrades != null
-                    ? upgrades.GetLocalActionCost(UpgradeJob.Build, resourceCostPerStage)
-                    : resourceCostPerStage;
+                    ? upgrades.GetLocalActionCost(UpgradeJob.Build, baseCost)
+                    : baseCost;
             }
         }
         public float EffectiveInteractionDuration
@@ -106,7 +146,7 @@ namespace TowerOfBabel.Buildings
             get
             {
                 NetworkResourceService resources = NetworkResourceService.Instance;
-                return resources != null && resources.GetLocalAmount(resourceType) >= EffectiveResourceCost;
+                return resources != null && resources.GetLocalAmount(CurrentResourceType) >= EffectiveResourceCost;
             }
         }
 
@@ -272,6 +312,7 @@ namespace TowerOfBabel.Buildings
                 meshFilter.sharedMesh = mesh;
             if (TryGetComponent<GlassWaterFloorLight>(out var river)) river.RefreshPresentation();
             if (TryGetComponent<FishTank>(out var tank)) tank.ApplyStage(stage);
+            if (TryGetComponent<TowerOfBabel.Statues.Statue>(out var statue)) statue.ApplyStage(stage);
             if (bench != null) bench.ApplyStage(stage);
         }
 
@@ -315,6 +356,7 @@ namespace TowerOfBabel.Buildings
         private void OnValidate()
         {
             resourceCostPerStage = Mathf.Max(1, resourceCostPerStage);
+            lateCostPerStage = Mathf.Max(1, lateCostPerStage);
             interactionDuration = Mathf.Max(0.01f, interactionDuration);
             shakeStrength = Mathf.Max(0f, shakeStrength);
             shakeSpeed = Mathf.Max(0f, shakeSpeed);

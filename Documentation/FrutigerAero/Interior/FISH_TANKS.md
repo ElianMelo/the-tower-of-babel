@@ -93,7 +93,9 @@ The fish swim slow loops in schools, drifting and bobbing as their tails beat.
 - In the bubble stack, each globe has its own schools.
 - Fish animate only while the tank's water is on screen.
 
-Each step costs **1 Glass**. The fish steps will move to caught fish once fishing exists.
+Steps 1–5 cost **1 Glass** each. Steps 6–10 (stocking the tank) cost **100 Fish** each: fish points from
+[fishing](../../Fishing/FISHING.md#fish-and-points), up to 10 per catch. `Building.ConfigureLateCost(5, Fish, 100)`
+sets this on every tank prefab (`StatueAuthoring.ConfigureFishTankLateCost`, also run by the tank builder).
 
 Previews (disposable), in `_Screenshots-and-previews-to-delete/FishTank/`:
 
@@ -155,7 +157,6 @@ Placement rules:
 
 ## Open items
 
-- Fish steps cost Glass until fishing provides fish.
 - Only floor 0 has an interior. Other floors complete after their detail, as before.
 - The chrome and lamp glow are palette colours rather than real metal or emission. This is the price of the far GPU path.
 - The near meshes are 27k–78k vertices per shape; the arcs' plinths are left unfluted to keep that down. They draw only inside the near pool.

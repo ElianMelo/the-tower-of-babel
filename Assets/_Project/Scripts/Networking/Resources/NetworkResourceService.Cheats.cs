@@ -14,7 +14,12 @@ namespace TowerOfBabel.Networking.Resources
         public void ServerCheatCapacity(NetworkConnection player, int amount)
         {
             if (!IsServerStarted || player == null) return;
-            serverResources.SetCapacity(player.ClientId, amount);
+            // The cheat names the whole bag; the General board's bonus stays on top of the base it sets.
+            serverResources.SetCapacity(player.ClientId, Math.Max(1, amount - serverResources.GetCapacityBonus(player.ClientId)));
+            SendCapacity(player);
+        }
+        private void SendCapacity(NetworkConnection player)
+        {
             CapacityTargetRpc(player, serverResources.GetCapacity(player.ClientId));
             foreach (ResourceType type in Enum.GetValues(typeof(ResourceType))) UpdateWalletTargetRpc(player, type, serverResources.GetAmount(player.ClientId, type));
         }

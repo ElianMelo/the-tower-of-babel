@@ -16,7 +16,9 @@ namespace TowerOfBabel.Resources
         Grass = 10,
         LivingGrass = 11,
         IronStone = 12,
-        IronIngot = 13
+        IronIngot = 13,
+        /// <summary>Fish from the lakes, counted in catch points (size + rarity, 2 to 10 per fish). Stocks the aquaria.</summary>
+        Fish = 14
     }
 
     public static class ResourceTypeNames
@@ -34,6 +36,7 @@ namespace TowerOfBabel.Resources
             ResourceType.LivingGrass => "Living Grass",
             ResourceType.IronStone => "Iron Stone",
             ResourceType.IronIngot => "Iron Ingot",
+            ResourceType.Fish => "Fish",
             _ => type.ToString()
         };
     }

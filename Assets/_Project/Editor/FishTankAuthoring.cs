@@ -267,6 +267,8 @@ public static class FishTankAuthoring
             stageMeshes.arraySize = far.Length;
             for (int i = 0; i < far.Length; i++) stageMeshes.GetArrayElementAtIndex(i).objectReferenceValue = far[i];
             building.ApplyModifiedPropertiesWithoutUndo();
+            // Steps 6-10 stock the tank: they cost fish points instead of glass.
+            StatueAuthoring.ConfigureFishTankLateCost((Building)building.targetObject);
             tank.ApplyStage(0);
             meshes.Prune();
             Directory.CreateDirectory(PrefabFolder);

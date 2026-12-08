@@ -32,7 +32,9 @@ namespace TowerOfBabel.Networking.Resources
         private readonly Dictionary<int, ActiveGather> activeGathers = new();
         private ServerPlayerResourceStore serverResources;
         private Resource localActiveResource;
+        /// <summary>The local bag's capacity per resource (base, cheat and General bonus).</summary>
         public int LocalCapacity => localCapacity > 0 ? localCapacity : capacityPerResource;
+        public int GetLocalCapacity(ResourceType type) => ServerPlayerResourceStore.CapacityFor(LocalCapacity, type);
         private int localCapacity;
 
         private void Awake()
@@ -114,6 +116,30 @@ namespace TowerOfBabel.Networking.Resources
                 out authoritativeAmount);
         }
 
+        /// <summary>
+        /// Adds <paramref name="amount"/> of a resource to the player's bag (up to capacity) and tells them; false when
+        /// the bag was already full. Used by actions that produce without a node, such as landing fish.
+        /// </summary>
+        public bool ServerGrant(NetworkConnection connection, ResourceType resourceType, int amount, out int granted)
+        {
+            granted = 0;
+            if (!IsServerStarted || connection == null || amount <= 0) return false;
+            int before = serverResources.GetAmount(connection.ClientId, resourceType);
+            if (!serverResources.TryAdd(connection.ClientId, resourceType, amount, out int balance)) return false;
+            granted = balance - before;
+            UpdateWalletTargetRpc(connection, resourceType, balance);
+            return true;
+        }
+
+        /// <summary>Sets the General board's bag bonus for a player and resends their capacity and balances.</summary>
+        public void ServerSetCapacityBonus(NetworkConnection connection, int bonus)
+        {
+            if (!IsServerStarted || connection == null) return;
+            if (serverResources.GetCapacityBonus(connection.ClientId) == bonus) return;
+            serverResources.SetCapacityBonus(connection.ClientId, bonus);
+            SendCapacity(connection);
+        }
+
         public void SendAuthoritativeAmount(NetworkConnection connection, ResourceType resourceType,
             int amount)
         {
@@ -128,7 +154,7 @@ namespace TowerOfBabel.Networking.Resources
                 || !nodes.TryGetValue(nodeId, out Resource node)
                 || !node.ServerCanGather
                 || Vector3.Distance(claimedPlayerPosition, node.transform.position) > maximumInteractionDistance
-                || serverResources.GetAmount(sender.ClientId, node.Definition.ResourceType) >= serverResources.GetCapacity(sender.ClientId))
+                || serverResources.GetAmount(sender.ClientId, node.Definition.ResourceType) >= serverResources.GetCapacity(sender.ClientId, node.Definition.ResourceType))
             {
                 RejectGatherTargetRpc(sender, nodeId);
                 return;
@@ -178,6 +204,7 @@ namespace TowerOfBabel.Networking.Resources
             node.BeginAuthoritativeCooldown(cooldown);
             SetNodeCooldownObserversRpc(node.NodeId, cooldown);
             UpdateWalletTargetRpc(connection, node.Definition.ResourceType, amount);
+            TowerOfBabel.Networking.Statistics.NetworkStatisticsService.Instance?.ServerRecordGathered(connection, node.Definition.ResourceType, gather.Production);
             NetworkUpgradeService.Instance?.ServerGrantActionExperience(connection, UpgradeJob.Gather,
                 worldPosition: node.FeedbackPosition,
                 actionLabel: $"Gathered {gather.Production} {node.Definition.DisplayName}");

@@ -9153,6 +9153,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: TowerOfBabel.Gameplay::TowerOfBabel.Buildings.Building
   resourceType: 3
   resourceCostPerStage: 1
+  lateCostFromStage: 5
+  lateResourceType: 14
+  lateCostPerStage: 100
   interactionDuration: 2.5
   shakeStrength: 0.01
   shakeSpeed: 24

@@ -22,8 +22,14 @@ namespace TowerOfBabel.Networking.Upgrades
         public event Action CheatStatsChanged;
         public float GetLocalCheatStat(CheatStat stat) => localCheats.Get(stat);
         public float GetServerCheatStat(NetworkConnection player, CheatStat stat) => player != null && serverCheats.TryGetValue(player.ClientId, out var profile) ? profile.Get(stat) : CheatProfile.Default(stat);
-        // Fishing is a gathering trade, so it shares the gather speed, production and cost modifiers.
-        private static int CheatJobOffset(UpgradeJob job) => job == UpgradeJob.Fish ? 0 : (int)job;
+        // Fishing (and the General board) share the gather speed, production and cost modifiers; sculpting shares the build ones.
+        internal static int CheatJobOffset(UpgradeJob job) => job switch
+        {
+            UpgradeJob.Process => 1,
+            UpgradeJob.Build or UpgradeJob.Sculpt => 2,
+            _ => 0
+        };
+        public static CheatStat SpeedStatFor(UpgradeJob job) => SpeedStat(job);
         internal static CheatStat SpeedStat(UpgradeJob job) => (CheatStat)((int)CheatStat.GatherSpeed + CheatJobOffset(job));
         internal static CheatStat CostStat(UpgradeJob job) => (CheatStat)((int)CheatStat.GatherCost + CheatJobOffset(job));
         internal static CheatStat ProductionStat(UpgradeJob job) => (CheatStat)((int)CheatStat.GatherProduction + CheatJobOffset(job));
@@ -49,7 +55,7 @@ namespace TowerOfBabel.Networking.Upgrades
             {
                 var resources = NetworkResourceService.Instance;
                 foreach (ResourceType type in Enum.GetValues(typeof(ResourceType)))
-                    resources.ServerCheatSetResource(sender, type, resources.ServerCapacity(sender));
+                    resources.ServerCheatSetResource(sender, type, ServerPlayerResourceStore.CapacityFor(resources.ServerCapacity(sender), type));
             }
             CheatStatsTargetRpc(sender, profile.Snapshot());
             SendCheatResult(sender, true, $"{stat}: {profile.Get(stat):0.##}");
