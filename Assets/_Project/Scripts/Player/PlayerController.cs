@@ -72,6 +72,7 @@ public class PlayerController : MonoBehaviour, IPlayerControlLock
     private bool isSprinting;
     private bool runToggled;
     private MouseRotator freeLookCamera;
+    private bool turningToCamera;
 
     /// <summary>Running is a toggle: each Sprint (Shift) press switches between walking and running.</summary>
     public bool IsRunToggled => runToggled;
@@ -122,7 +123,7 @@ public class PlayerController : MonoBehaviour, IPlayerControlLock
         // Apply combined movement in a single Move() call
         Vector3 finalMotion = currentHorizontalVelocity + velocity;
         controller.Move(finalMotion * Time.deltaTime);
-        AlignForwardWithCamera();
+        AlignForwardWithCamera(Time.deltaTime);
         UpdatePlayerVisuals();
 
         // Escape opens the settings; the mouse cursor has its own remappable key (the key left of 1 by default).
@@ -269,7 +270,7 @@ public class PlayerController : MonoBehaviour, IPlayerControlLock
         playerVisuals?.SetMovement(isMoving, isMoving && isSprinting, isGrounded);
     }
 
-    /// <summary>True while the free-look button turns the camera without turning the player.</summary>
+    /// <summary>True while the mouse turns the camera without turning the player (see <see cref="MouseRotator.IsFreeLooking"/>).</summary>
     public bool IsFreeLooking
     {
         get
@@ -280,17 +281,39 @@ public class PlayerController : MonoBehaviour, IPlayerControlLock
         }
     }
 
-    private void AlignForwardWithCamera()
+    /// <summary>
+    /// While aligned (align button held, or first person) the player faces the camera. Coming out of free look it turns
+    /// there smoothly first, so it never snaps round; after that it follows the camera exactly.
+    /// </summary>
+    public void AlignForwardWithCamera(float deltaTime)
     {
-        if (playerCamera == null || IsFreeLooking)
+        if (playerCamera == null)
             return;
+
+        if (IsFreeLooking)
+        {
+            turningToCamera = true;
+            return;
+        }
 
         Vector3 cameraForward = playerCamera.transform.forward;
         cameraForward.y = 0f;
         if (cameraForward.sqrMagnitude < 0.0001f)
             return;
 
-        transform.rotation = Quaternion.LookRotation(cameraForward.normalized, Vector3.up);
+        float heading = Quaternion.LookRotation(cameraForward.normalized, Vector3.up).eulerAngles.y;
+        if (turningToCamera && freeLookCamera != null)
+        {
+            float yaw = MouseRotator.TurnYaw(transform.eulerAngles.y, heading, freeLookCamera.alignTurnSharpness, deltaTime);
+            if (Mathf.Abs(Mathf.DeltaAngle(yaw, heading)) > freeLookCamera.alignTurnTolerance)
+            {
+                transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                return;
+            }
+        }
+
+        turningToCamera = false;
+        transform.rotation = Quaternion.Euler(0f, heading, 0f);
     }
 
     private void HandleCrouch()

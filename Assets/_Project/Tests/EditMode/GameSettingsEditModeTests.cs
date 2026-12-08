@@ -244,7 +244,7 @@ namespace TowerOfBabel.Resources.Tests
                 Assert.That(menu.Sliders.Keys, Is.EquivalentTo(new[] { "Master", "Music", "UI", "VFX" }));
                 menu.SelectTab("Gameplay");
                 Assert.That(menu.Sliders.Keys, Is.EquivalentTo(new[] { "Look sensitivity" }));
-                Assert.That(menu.Toggles.Keys, Is.EquivalentTo(new[] { "Invert X axis", "Invert Y axis" }));
+                Assert.That(menu.Toggles.Keys, Is.EquivalentTo(new[] { "Invert X axis", "Invert Y axis", "Free camera while moving" }));
                 menu.SelectTab("Controls");
                 Assert.That(menu.BindingButtons.Keys, Is.EquivalentTo(GameInput.Bindings.Select(b => b.Id)));
                 Assert.That(menu.BindingButtons["Settings"].interactable, Is.False);

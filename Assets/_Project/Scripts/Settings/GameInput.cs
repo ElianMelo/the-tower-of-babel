@@ -52,7 +52,7 @@ namespace TowerOfBabel.Settings
             new("Descend", "Fly down (god mode)", "Movement", "Descend", null, "<Keyboard>/leftCtrl"),
             new("Interact", "Interact / build / gather", "Actions", "Interact", null, "<Keyboard>/e"),
             new("Scan", "Scan nearby construction", "Actions", "Scan", null, "<Keyboard>/1"),
-            new("FreeLook", "Free look (hold): turn the camera, not the player", "Actions", "FreeLook", null, "<Mouse>/rightButton"),
+            new("FreeLook", "Free look / align (hold): free the camera, or turn the player during actions", "Actions", "FreeLook", null, "<Mouse>/rightButton"),
             new("ToggleCursor", "Show or hide the mouse cursor", "Actions", "ToggleCursor", null, "<Keyboard>/backquote"),
             new("Inventory", "Inventory", "Menus", "Inventory", null, "<Keyboard>/i"),
             new("Upgrade", "Upgrades", "Menus", "Upgrade", null, "<Keyboard>/tab"),
@@ -88,7 +88,10 @@ namespace TowerOfBabel.Settings
         public static bool DescendHeld => Held(ref descend);
         public static bool InteractPressed => Pressed(ref interact);
         public static bool ScanPressed => Pressed(ref scan);
-        /// <summary>Held: the mouse turns the camera around the player while the player keeps facing the same way.</summary>
+        /// <summary>
+        /// Held: swaps the camera mode. While walking it frees the camera from the player (or, with the free-camera
+        /// setting, turns the player to face it); during actions, where the camera is free, it turns the player.
+        /// </summary>
         public static bool FreeLookHeld => Held(ref freeLook);
         public static bool ToggleCursorPressed => Pressed(ref toggleCursor);
         public static bool SettingsPressed => Pressed(ref settings);

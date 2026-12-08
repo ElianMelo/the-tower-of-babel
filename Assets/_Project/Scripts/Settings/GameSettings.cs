@@ -49,6 +49,8 @@ namespace TowerOfBabel.Settings
         // Gameplay.
         public float lookSensitivity = 1;
         public bool invertX, invertY;
+        // Introduced 2026-12-07: walking also leaves the camera free (right mouse then turns the player). Actions always do.
+        public bool freeCameraWhileMoving;
 
         // Controls: Input System binding overrides as JSON.
         public string bindingOverrides = "";

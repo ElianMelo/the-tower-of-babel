@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Serialization;
 using TowerOfBabel.Resources.Interaction;
 
 public class MouseRotator : MonoBehaviour, IPlayerControlLock
@@ -19,10 +20,12 @@ public class MouseRotator : MonoBehaviour, IPlayerControlLock
     public float speed = 1f;
 
     [Header("Free look")]
-    [Tooltip("How quickly the camera swings back behind the player after the free-look button is released.")]
-    [Min(0.1f)] public float freeLookReturnSharpness = 10f;
-    [Tooltip("Degrees from the player's heading at which the swing back counts as finished.")]
-    [Min(0.01f)] public float freeLookReturnTolerance = 0.5f;
+    [Tooltip("How quickly the player turns to the camera, or the camera swings back behind the player, when free look ends.")]
+    [FormerlySerializedAs("freeLookReturnSharpness")]
+    [Min(0.1f)] public float alignTurnSharpness = 10f;
+    [Tooltip("Degrees between camera and player at which that turn counts as finished.")]
+    [FormerlySerializedAs("freeLookReturnTolerance")]
+    [Min(0.01f)] public float alignTurnTolerance = 0.5f;
     // public Transform playerTransform;
 
     private Vector2 _inputDir;
@@ -33,10 +36,16 @@ public class MouseRotator : MonoBehaviour, IPlayerControlLock
     public bool CanLook => !controlsLocked;
 
     /// <summary>
-    /// True while the free-look button is held and while the camera swings back afterwards: the mouse turns only the
-    /// camera, and the player keeps its heading and walks the way it faces (as in classic MMO cameras).
+    /// True while the mouse turns only the camera: the player keeps its heading and walks the way it faces. While walking
+    /// the camera follows the player and the free-look button (right mouse) frees it; during actions (fishing, building,
+    /// gathering, sitting), or with the free-camera setting, it is free and the button turns the player to face it.
+    /// First person always stays aligned, so the view never looks back through the player's head.
     /// </summary>
     public bool IsFreeLooking { get; private set; }
+
+    private PlayerControlStateMachine stateMachine;
+    private TowerOfBabel.Fishing.PlayerFishing fishing;
+    private Transform actionSource;
 
     /// <summary>The free-look camera of <paramref name="playerTransform"/>, if one follows it.</summary>
     public static MouseRotator For(Transform playerTransform)
@@ -65,7 +74,8 @@ public class MouseRotator : MonoBehaviour, IPlayerControlLock
         // The wheel moves the camera between the first-person eyes and the third-person orbit behind them.
         if (follower != null)
             follower.Zoom(TowerOfBabel.Settings.GameInput.ZoomScroll);
-        UpdateFreeLook(TowerOfBabel.Settings.GameInput.FreeLookHeld, Time.deltaTime);
+        UpdateFreeLook(TowerOfBabel.Settings.GameInput.FreeLookHeld,
+            FreeByDefault(IsPerformingAction(), settingsFreeWhileMoving), Time.deltaTime);
 
         //if (GameManager.Instance.currentGameState == GameManager.GameState.Drawing) return;
         //if (PlayerController.Instance == null) return;
@@ -144,23 +154,45 @@ public class MouseRotator : MonoBehaviour, IPlayerControlLock
         transform.localEulerAngles = new Vector3(angles.x, 0, 0);
     }
 
-    /// <summary>
-    /// Holding starts free look. After release the camera's yaw glides back to the player's heading (pitch is kept)
-    /// and free look ends once it is there, so the player never snaps to where the camera was pointing.
-    /// </summary>
-    public void UpdateFreeLook(bool held, float deltaTime)
+    private static bool settingsFreeWhileMoving => TowerOfBabel.Settings.GameSettings.Current.freeCameraWhileMoving;
+
+    /// <summary>Whether the camera is free when the free-look button is not held.</summary>
+    public static bool FreeByDefault(bool performingAction, bool freeWhileMoving) => performingAction || freeWhileMoving;
+
+    /// <summary>True during a timed action (gathering, building, processing), while seated, or while fishing.</summary>
+    public bool IsPerformingAction()
     {
-        if (held)
+        Transform body = follower != null ? follower.Target : null;
+        if (body == null)
+            return false;
+        if (body != actionSource)
         {
-            IsFreeLooking = true;
+            actionSource = body;
+            stateMachine = body.GetComponentInParent<PlayerControlStateMachine>();
+            fishing = body.GetComponentInParent<TowerOfBabel.Fishing.PlayerFishing>();
+        }
+        return stateMachine != null && stateMachine.CurrentState is PlayerControlState.Interacting or PlayerControlState.Seated
+            || fishing != null && fishing.Current != TowerOfBabel.Fishing.PlayerFishing.Mode.Free;
+    }
+
+    /// <summary>
+    /// The button swaps the default: free when <paramref name="freeByDefault"/> and not held, or held otherwise.
+    /// Pressing it to align turns the player to the camera (see <see cref="PlayerController"/>). Anything else that ends
+    /// free look (releasing the button, an action ending) swings the camera back behind the player first, keeping its
+    /// pitch, so the player never snaps round.
+    /// </summary>
+    public void UpdateFreeLook(bool held, bool freeByDefault, float deltaTime)
+    {
+        bool firstPerson = follower != null && !follower.IsThirdPerson;
+        bool wantFree = !firstPerson && (freeByDefault ? !held : held);
+        if (wantFree || !IsFreeLooking)
+        {
+            IsFreeLooking = wantFree;
             return;
         }
 
-        if (!IsFreeLooking)
-            return;
-
         Transform body = follower != null ? follower.Target : null;
-        if (body == null)
+        if (firstPerson || freeByDefault || body == null)
         {
             IsFreeLooking = false;
             return;
@@ -168,8 +200,8 @@ public class MouseRotator : MonoBehaviour, IPlayerControlLock
 
         Vector3 angles = transform.eulerAngles;
         float heading = body.eulerAngles.y;
-        float yaw = ReturnYaw(angles.y, heading, freeLookReturnSharpness, deltaTime);
-        if (Mathf.Abs(Mathf.DeltaAngle(yaw, heading)) <= freeLookReturnTolerance)
+        float yaw = TurnYaw(angles.y, heading, alignTurnSharpness, deltaTime);
+        if (Mathf.Abs(Mathf.DeltaAngle(yaw, heading)) <= alignTurnTolerance)
         {
             yaw = heading;
             IsFreeLooking = false;
@@ -178,8 +210,8 @@ public class MouseRotator : MonoBehaviour, IPlayerControlLock
         transform.rotation = Quaternion.Euler(angles.x, yaw, 0f);
     }
 
-    /// <summary>One frame of the camera's swing back from <paramref name="yaw"/> to <paramref name="heading"/>.</summary>
-    public static float ReturnYaw(float yaw, float heading, float sharpness, float deltaTime) =>
+    /// <summary>One frame of a smooth turn from <paramref name="yaw"/> to <paramref name="heading"/>.</summary>
+    public static float TurnYaw(float yaw, float heading, float sharpness, float deltaTime) =>
         deltaTime <= 0f ? heading : Mathf.LerpAngle(yaw, heading, 1f - Mathf.Exp(-sharpness * deltaTime));
 
     public void SetControlLocked(bool locked)
