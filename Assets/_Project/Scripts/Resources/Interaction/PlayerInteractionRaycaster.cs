@@ -95,6 +95,8 @@ namespace TowerOfBabel.Resources.Interaction
         /// <summary>
         /// The nearest object along the crosshair ray within reach of the player, skipping the player's own body. A
         /// third-person camera's ray starts where it passes the player's eyes, so the reach matches first person.
+        /// Hits at the same distance (a flush floor tile lying on coplanar ground) go to the one that can be interacted
+        /// with, instead of to whichever PhysX happens to list first.
         /// </summary>
         public bool TryFindTarget(Ray cameraRay, out GameObject target)
         {
@@ -105,17 +107,35 @@ namespace TowerOfBabel.Resources.Interaction
                 : cameraRay;
             int count = Physics.RaycastNonAlloc(ray, targetHits, interactionDistance, interactionMask, triggerInteraction);
             float nearest = float.MaxValue;
+            bool? targetInteractable = null;
             for (int i = 0; i < count; i++)
             {
                 Collider hitCollider = targetHits[i].collider;
-                if (hitCollider == null || targetHits[i].distance >= nearest || hitCollider.transform.IsChildOf(transform))
+                float distance = targetHits[i].distance;
+                if (hitCollider == null || distance >= nearest + CoplanarHitTolerance || hitCollider.transform.IsChildOf(transform))
                     continue;
-                nearest = targetHits[i].distance;
+                if (distance > nearest - CoplanarHitTolerance)
+                {
+                    // A tie: only an interactable may replace a target that is not one.
+                    targetInteractable ??= IsInteractable(target);
+                    if (targetInteractable.Value || !IsInteractable(hitCollider.gameObject)) continue;
+                    targetInteractable = true;
+                    nearest = Mathf.Min(nearest, distance);
+                }
+                else
+                {
+                    targetInteractable = null;
+                    nearest = distance;
+                }
                 target = hitCollider.gameObject;
             }
 
             return target != null;
         }
+
+        private const float CoplanarHitTolerance = .001f;
+        private static bool IsInteractable(GameObject candidate) =>
+            candidate != null && candidate.GetComponentInParent<IInteractable>(true) is MonoBehaviour;
 
         public bool ScanNearbyConstruction()
         {
@@ -166,6 +186,9 @@ namespace TowerOfBabel.Resources.Interaction
             }
 
             IInteractable interactable = target.GetComponentInParent<IInteractable>(true);
+            // A statue is a Building for the far tower and its phase, but it is chiselled, not built.
+            if (interactable is Building building && building.InteractionOverride != null)
+                interactable = building.InteractionOverride;
             MonoBehaviour interactableBehaviour = interactable as MonoBehaviour;
             if (interactableBehaviour == null) interactable = null;
 

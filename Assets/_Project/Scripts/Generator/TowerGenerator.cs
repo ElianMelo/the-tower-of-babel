@@ -33,6 +33,10 @@ public class TowerGenerator : MonoBehaviour
     public int[] fishTankFloors = { 0 };
     [Tooltip("The buildable viewing bench, set in the walkways between the aquaria of every furnished floor.")]
     public GameObject interiorBenchObject;
+    [Tooltip("Floors whose interior is the statue gallery (0 is the first floor).")]
+    public int[] statueFloors = { 1 };
+    [Tooltip("One prefab per statue design, in TowerAssetType order.")]
+    public GameObject[] interiorStatueObjects = new GameObject[TowerAssetTypeExtensions.StatueCount];
 
     public float radius;
     public float pillarAngle;
@@ -250,6 +254,7 @@ public class TowerGenerator : MonoBehaviour
             CreateDetailLamps();
             CreateInteriorFishTanks();
             CreateInteriorBenches();
+            CreateInteriorStatues();
             // Decoration data survives ConfigureTower's removal of temporary construction objects.
             GetComponent<TowerBushScatter>()?.Generate(this);
         }
@@ -404,6 +409,84 @@ public class TowerGenerator : MonoBehaviour
             var s = parent.lossyScale;
             instance.transform.localScale = new Vector3(1 / s.x, 1 / s.y, 1 / s.z);
         }
+    }
+
+    private void CreateInteriorStatues()
+    {
+        var existing = parent.GetComponentsInChildren<TowerAsset>()
+            .Select(a => new ChunkAssetData(0, a.AssetType, a.transform.position, a.transform.rotation, a.transform.lossyScale)).ToList();
+        foreach (var statue in BuildInteriorStatues(existing))
+        {
+            var prefab = GetModelPrefab(statue.AssetType);
+            if (prefab == null) continue;
+            var instance = CreateTowerAsset(prefab, statue.AssetType, statue.Position, statue.Rotation, "Interior statue");
+            var s = parent.lossyScale;
+            instance.transform.localScale = new Vector3(1 / s.x, 1 / s.y, 1 / s.z);
+        }
+    }
+
+    /// <summary>
+    /// The statue gallery of every configured floor, as cached asset data. Statues keep clear of the river channels,
+    /// the wall and any stair or pillar in <paramref name="existing"/> on the same deck.
+    /// </summary>
+    public List<ChunkAssetData> BuildInteriorStatues(IEnumerable<ChunkAssetData> existing = null)
+    {
+        var result = new List<ChunkAssetData>();
+        if (statueFloors == null || heighIncrease <= 0) return result;
+        var blockers = (existing ?? Enumerable.Empty<ChunkAssetData>())
+            .Where(a => a.AssetType == TowerAssetType.Stair || a.AssetType == TowerAssetType.Pillar).ToList();
+        foreach (int floor in statueFloors.Distinct().OrderBy(f => f))
+        {
+            if (floor < 0 || floor >= levels) continue;
+            float deckY = floor * heighIncrease + .2f;
+            var onDeck = blockers.Where(b => b.Position.y > deckY - 1.5f && b.Position.y < deckY + heighIncrease - 1f)
+                .Select(b => new Vector2(b.Position.x, b.Position.z)).ToList();
+            int design = 0;
+            foreach (var (position, rotation) in StatuePlacements(center, GetWallRadius(floor), tileDecreaseRate, deckY, onDeck))
+                result.Add(new ChunkAssetData(0, TowerAssetTypeExtensions.StatueTypes[design++ % TowerAssetTypeExtensions.StatueCount],
+                    position, rotation, Vector3.one));
+        }
+        return result;
+    }
+
+    /// <summary>Distance a statue's centre keeps from a channel, the wall or a stair/pillar sample, in metres.</summary>
+    public const float StatueClearance = 1.7f;
+
+    /// <summary>
+    /// The statue gallery of one deck: each quarter repeats two statues in the inner band (between the central pool
+    /// and the middle river ring) and three in the outer band, all facing the tower's centre. A statue is left out
+    /// if its block (with <see cref="StatueClearance"/>) touches a channel, the wall or a blocker.
+    /// </summary>
+    public static List<(Vector3 position, Quaternion rotation)> StatuePlacements(Vector2 towerCenter, float wallRadius,
+        float tileDepth, float deckY, IReadOnlyList<Vector2> blockers = null)
+    {
+        var result = new List<(Vector3, Quaternion)>();
+        var pattern = new (float radius, float angle)[] { (.33f, 28f), (.33f, 62f), (.69f, 17f), (.69f, 45f), (.69f, 73f) };
+        bool Clear(Vector2 local)
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * Mathf.PI / 6f;
+                Vector2 q = local + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * StatueClearance;
+                if (q.magnitude + .5f > wallRadius || GlassWaterFloorLayout.IsChannel(q, wallRadius, tileDepth)) return false;
+            }
+            if (GlassWaterFloorLayout.IsChannel(local, wallRadius, tileDepth)) return false;
+            if (blockers != null)
+                foreach (var b in blockers)
+                    if ((b - (towerCenter + local)).sqrMagnitude < (StatueClearance + 1.5f) * (StatueClearance + 1.5f)) return false;
+            return true;
+        }
+        for (int quarter = 0; quarter < 4; quarter++)
+            foreach (var (share, baseAngle) in pattern)
+            {
+                float angle = (quarter * 90f + baseAngle) * Mathf.Deg2Rad;
+                var outward = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                Vector2 local = outward * (share * wallRadius);
+                if (!Clear(local)) continue;
+                Vector2 world = towerCenter + local;
+                result.Add((new Vector3(world.x, deckY, world.y), Quaternion.LookRotation(new Vector3(-outward.x, 0f, -outward.y), Vector3.up)));
+            }
+        return result;
     }
 
     /// <summary>Viewing benches for every floor furnished with aquaria, as cached asset data.</summary>
@@ -735,6 +818,8 @@ public class TowerGenerator : MonoBehaviour
             TowerAssetType.Arch => archObject,
             TowerAssetType.LavaLamp => detailLavaLampObject,
             TowerAssetType.Bench => interiorBenchObject,
+            _ when assetType.IsStatue() =>
+                interiorStatueObjects != null && assetType.StatueIndex() < interiorStatueObjects.Length ? interiorStatueObjects[assetType.StatueIndex()] : null,
             _ when assetType.IsFishTank() =>
                 interiorFishTankObjects != null && assetType.FishTankIndex() < interiorFishTankObjects.Length ? interiorFishTankObjects[assetType.FishTankIndex()] : null,
             _ when assetType.IsVine() =>

@@ -17,7 +17,9 @@ Since 2026-11-04 the detail also includes the **lava lamps**: every lamp sconce 
 
 ## Interior phase
 
-The **interior** furnishes a floor once its structure and detail are complete. The first floor's interior is an aquarium hall of 92 floor-to-ceiling **aquaria** in six shapes, mostly long curved walls of water, (`TowerAssetType.FishTankColumn` to `FishTankStadium`), laid out between the glass river's rings and spokes. Each tank takes ten steps: steps 1-5 build the tank and steps 6-10 stock it with fish. See [fish tanks](FrutigerAero/Interior/FISH_TANKS.md).
+The **interior** furnishes a floor once its structure and detail are complete. The first floor's interior is an aquarium hall of 92 floor-to-ceiling **aquaria** in six shapes, mostly long curved walls of water, (`TowerAssetType.FishTankColumn` to `FishTankStadium`), laid out between the glass river's rings and spokes. Each tank takes ten steps: steps 1-5 build the tank from Glass and steps 6-10 stock it with fish, 100 caught fish points per step. See [fish tanks](FrutigerAero/Interior/FISH_TANKS.md).
+
+The second floor's interior is a gallery of 20 **statues** in four designs (`TowerAssetType.Statue0` to `Statue3`). Each starts as a concrete block that players chisel down to the finished figure. A statue reaches stage 10 only when all its concrete is gone. See [statues](FrutigerAero/Interior/STATUES.md).
 
 The same floor also has 80 **viewing benches** (`TowerAssetType.Bench`) in the walkways between the tanks, added on 2026-12-05. Each takes ten steps of Processed Stone. Once complete, players can sit on its three seats. See [benches](FrutigerAero/Interior/BENCHES.md).
 

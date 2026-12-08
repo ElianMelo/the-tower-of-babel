@@ -78,7 +78,7 @@ namespace TowerOfBabel.World.Tests
             Assert.That(TowerAssetType.Bench.Phase(), Is.EqualTo(TowerConstructionPhase.Interior));
             Assert.That(TowerAssetType.Bench.IsInterior(), Is.True);
             Assert.That(TowerAssetType.Bench.IsFishTank(), Is.False);
-            Assert.That(TowerAssetTypeExtensions.InteriorTypes.Last(), Is.EqualTo(TowerAssetType.Bench));
+            Assert.That(TowerAssetTypeExtensions.InteriorTypes.Except(TowerAssetTypeExtensions.StatueTypes).Last(), Is.EqualTo(TowerAssetType.Bench), "Statues come after the bench.");
             Assert.That(TowerAssetTypeExtensions.GatedTypes, Does.Contain(TowerAssetType.Bench));
             var set = new TowerAssetPrefabSet();
             var model = new GameObject("Bench model");

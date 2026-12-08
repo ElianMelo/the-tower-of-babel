@@ -61,7 +61,7 @@ namespace TowerOfBabel.World.Tests
             Assert.That(TowerAssetTypeExtensions.FishTankCount, Is.EqualTo(6));
             Assert.That((byte)TowerConstructionPhase.Interior, Is.EqualTo(2));
             Assert.That(TowerAssetTypeExtensions.PhaseCount, Is.EqualTo(3));
-            Assert.That(TowerAssetTypeExtensions.InteriorTypes, Is.EqualTo(Shapes.Append(TowerAssetType.Bench)), "The viewing bench follows the tanks.");
+            Assert.That(TowerAssetTypeExtensions.InteriorTypes, Is.EqualTo(Shapes.Append(TowerAssetType.Bench).Concat(TowerAssetTypeExtensions.StatueTypes)), "The viewing bench follows the tanks, then the statues.");
             Assert.That(TowerAssetTypeExtensions.GatedTypes,
                 Is.EqualTo(TowerAssetTypeExtensions.DetailTypes.Concat(TowerAssetTypeExtensions.InteriorTypes)));
             Assert.That(TowerAssetType.Pillar.IsGated(), Is.False);

@@ -60,7 +60,7 @@ namespace TowerOfBabel.World.Tests
                 Assert.That(holes[0,0],Is.False);
                 var chunks=roots.SelectMany(r=>r.GetComponentsInChildren<ChunkManager>(true)).Single();
                 var assets=chunks.CachedChunks.SelectMany(c=>c.Assets).ToArray();
-                Assert.That(assets.Length,Is.EqualTo(87972)); Assert.That(assets.Count(a=>a.AssetType==TowerAssetType.GlassWaterFloor),Is.GreaterThan(10000));
+                Assert.That(assets.Length,Is.EqualTo(93195), "93175 plus the 20 second-floor statues."); Assert.That(assets.Count(a=>a.AssetType==TowerAssetType.GlassWaterFloor),Is.GreaterThan(10000));
                 Assert.That(chunks.AssetPrefabs.GetPrefab(TowerAssetType.GlassWaterFloor),Is.Not.Null);
                 Assert.That(data.heightmapResolution,Is.EqualTo(513)); Assert.That(data.detailResolution,Is.EqualTo(512));
             }
