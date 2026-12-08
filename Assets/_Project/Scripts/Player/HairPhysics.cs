@@ -24,6 +24,8 @@ namespace TowerOfBabel
         public const float DefaultDamping = .2f, DefaultStiffness = .015f, DefaultTipStiffness = .25f, DefaultFollowMotion = .9f, DefaultStrandRadius = .022f;
         private const int CollisionPasses = 2, SegmentSamples = 3;
         private const int MaxStepsPerFrame = 4;
+        /// <summary>Settle steps run per frame while the head is hidden and the hair has no remembered hang yet.</summary>
+        public const int HiddenSettleStepsPerFrame = 6;
 
         [Serializable]
         public sealed class Strand
@@ -63,6 +65,10 @@ namespace TowerOfBabel
         private float lastStep = StepSeconds;
         private bool settle = true;
         private bool hidden, remembered;
+        private int hiddenSettleSteps;
+        private PlayerVisuals visuals;
+        // Collider ends in world space, refreshed once per Step call (the bones do not move between its sub-steps).
+        private Vector3[] colliderStart = Array.Empty<Vector3>(), colliderEnd = Array.Empty<Vector3>();
 
         public int StrandCount => strands.Length;
         public int ColliderCount => colliders.Length;
@@ -95,7 +101,12 @@ namespace TowerOfBabel
             chains = null;
         }
 
-        private void OnEnable() => settle = true;
+        private void OnEnable()
+        {
+            settle = true;
+            remembered = false;
+            hiddenSettleSteps = 0;
+        }
 
         private void OnDisable()
         {
@@ -109,7 +120,9 @@ namespace TowerOfBabel
         /// One frame of hair. The local avatar's head (and with it every strand) collapses to scale 0 for the
         /// first-person camera: nothing to show or simulate then. The hair remembers how it hung and is put back that
         /// way when the head shows again, so switching to third person costs one ordinary frame instead of a full
-        /// <see cref="Settle"/> (90 steps at once, a visible hitch while running). Public for tests.
+        /// <see cref="Settle"/> (90 steps at once, a visible hitch while running). An avatar that spawns in first
+        /// person has no hang to remember: it settles out of sight, <see cref="HiddenSettleStepsPerFrame"/> steps a
+        /// frame, so the first switch is cheap too. Public for tests.
         /// </summary>
         public void Tick(float deltaTime)
         {
@@ -117,12 +130,20 @@ namespace TowerOfBabel
             {
                 if (!hidden) Remember();
                 hidden = true;
+                if (!remembered) SettleHidden();
                 return;
             }
             if (hidden)
             {
                 hidden = false;
                 if (remembered) Rehang();
+                else if (hiddenSettleSteps > 0 && !settle)
+                {
+                    // Shown before the hidden settle finished: only the rest of it, on the head where it is now.
+                    Simulate(SettleSteps - hiddenSettleSteps);
+                    hiddenSettleSteps = 0;
+                    return;
+                }
                 else settle = true;
             }
             if (settle) { Settle(); return; }
@@ -163,6 +184,54 @@ namespace TowerOfBabel
                 Pose(chain);
             }
             lastStep = StepSeconds;
+        }
+
+        // A slice of Settle on the hidden head: it is shown at its real scale for the steps and collapsed again before
+        // anything renders, then the result is remembered for the first switch to third person.
+        private void SettleHidden()
+        {
+            Transform head = CollapsedBone();
+            if (head == null) return;
+            if (visuals == null) visuals = GetComponent<PlayerVisuals>();
+            head.localScale = visuals != null && visuals.HiddenHead == head ? visuals.ShownHeadScale : Vector3.one;
+            try
+            {
+                if (Collapsed()) return; // Something else hides the strands too: nothing sensible to simulate.
+                if (settle || hiddenSettleSteps == 0)
+                {
+                    ResetPose();
+                    settle = false;
+                    hiddenSettleSteps = 0;
+                }
+                int steps = Mathf.Min(HiddenSettleStepsPerFrame, SettleSteps - hiddenSettleSteps);
+                Simulate(steps);
+                hiddenSettleSteps += steps;
+                if (settle) hiddenSettleSteps = 0; // Teleported midway: start again next frame.
+                else if (hiddenSettleSteps >= SettleSteps)
+                {
+                    Remember();
+                    hiddenSettleSteps = 0;
+                }
+            }
+            finally { head.localScale = Vector3.zero; }
+        }
+
+        /// <summary>True once the hair has a hang to put back when the hidden head shows. For tests.</summary>
+        public bool HasRememberedHang => remembered;
+
+        // The ancestor of a strand root (up to this avatar) scaled to 0 for the first-person camera.
+        private Transform CollapsedBone()
+        {
+            foreach (var strand in strands)
+            {
+                if (strand?.joints == null || strand.joints.Length == 0 || strand.joints[0] == null) continue;
+                for (Transform t = strand.joints[0]; t != null && t != transform; t = t.parent)
+                {
+                    Vector3 s = t.localScale;
+                    if (Mathf.Abs(s.x) < 1e-4f || Mathf.Abs(s.y) < 1e-4f || Mathf.Abs(s.z) < 1e-4f) return t;
+                }
+            }
+            return null;
         }
 
         /// <summary>True while any strand's root is scaled away (the hidden first-person head).</summary>
@@ -216,6 +285,7 @@ namespace TowerOfBabel
         private void Step(int steps, float dt)
         {
             Build();
+            CacheColliders();
             float scale = transform.lossyScale.y;
             float rate = dt / StepSeconds;
             Vector3 fall = gravity * (scale * dt * dt);
@@ -295,13 +365,31 @@ namespace TowerOfBabel
             return p;
         }
 
+        // Two TransformPoint calls per capsule per query made each 60 Hz step cost ~2 ms (thousands of queries); the
+        // bones hold still during a Step call, so their ends are read once.
+        private void CacheColliders()
+        {
+            if (colliderStart.Length != colliders.Length)
+            {
+                colliderStart = new Vector3[colliders.Length];
+                colliderEnd = new Vector3[colliders.Length];
+            }
+            for (int c = 0; c < colliders.Length; c++)
+            {
+                Transform bone = colliders[c].bone;
+                if (bone == null) continue;
+                colliderStart[c] = bone.TransformPoint(colliders[c].start);
+                colliderEnd[c] = bone.TransformPoint(colliders[c].end);
+            }
+        }
+
         private Vector3 Collide(Vector3 p, float scale)
         {
-            foreach (var capsule in colliders)
+            for (int c = 0; c < colliders.Length; c++)
             {
+                Capsule capsule = colliders[c];
                 if (capsule.bone == null) continue;
-                Vector3 a = capsule.bone.TransformPoint(capsule.start), b = capsule.bone.TransformPoint(capsule.end);
-                Vector3 closest = ClosestOnSegment(a, b, p);
+                Vector3 closest = ClosestOnSegment(colliderStart[c], colliderEnd[c], p);
                 float radius = (capsule.radius + strandRadius) * scale;
                 Vector3 away = p - closest;
                 float distance = away.magnitude;

@@ -210,6 +210,86 @@ namespace TowerOfBabel.Resources.Tests
             }
         }
 
+        // Regression: an avatar spawned in first person had no hang to remember, so its first switch to third person
+        // (scrolling out while running) still ran the full Settle in one frame. It now settles out of sight in slices.
+        [Test]
+        public void HairSpawnedUnderAHiddenHead_SettlesInSlicesAndTheFirstShowIsCheap()
+        {
+            var reference = Avatar();
+            var settle = System.Diagnostics.Stopwatch.StartNew();
+            reference.GetComponent<HairPhysics>().Settle();
+            double settleMs = settle.Elapsed.TotalMilliseconds;
+
+            var avatar = Avatar();
+            var hair = avatar.GetComponent<HairPhysics>();
+            Transform head = Head(avatar);
+            head.localScale = Vector3.zero; // Spawned in first person.
+            int frames = Mathf.CeilToInt(HairPhysics.SettleSteps / (float)HairPhysics.HiddenSettleStepsPerFrame);
+            double slowestHiddenMs = 0;
+            for (int i = 0; i < frames; i++)
+            {
+                Assert.That(hair.HasRememberedHang, Is.False, $"Frame {i}: still settling.");
+                avatar.transform.position += new Vector3(0, 0, 5f / 60); // Running.
+                var frame = System.Diagnostics.Stopwatch.StartNew();
+                hair.Tick(1f / 60);
+                slowestHiddenMs = System.Math.Max(slowestHiddenMs, frame.Elapsed.TotalMilliseconds);
+                Assert.That(head.localScale, Is.EqualTo(Vector3.zero), "The head stays hidden for the first-person camera.");
+                Assert.That(hair.Hidden, Is.True);
+            }
+            Assert.That(hair.HasRememberedHang, Is.True, "Settled out of sight.");
+            Assert.That(slowestHiddenMs, Is.LessThan(settleMs / 3), $"A hidden frame ({slowestHiddenMs:0.0} ms) is a slice, not a settle ({settleMs:0.0} ms).");
+
+            // Further hidden frames cost nothing.
+            hair.Tick(1f / 60);
+            Assert.That(hair.HasRememberedHang, Is.True);
+
+            avatar.transform.position += new Vector3(0, 0, 1f); // Ran on.
+            head.localScale = Vector3.one; // Scrolled out to third person.
+            var show = System.Diagnostics.Stopwatch.StartNew();
+            hair.Tick(1f / 60);
+            double showMs = show.Elapsed.TotalMilliseconds;
+            Assert.That(hair.Hidden, Is.False);
+            Assert.That(showMs, Is.LessThan(settleMs / 4), $"The first show costs a frame ({showMs:0.0} ms), not a settle ({settleMs:0.0} ms).");
+
+            float scale = avatar.transform.lossyScale.y, drop = 0;
+            for (int s = 0; s < hair.StrandCount; s++)
+            {
+                Transform[] joints = hair.Joints(s);
+                for (int j = 1; j < joints.Length; j++)
+                {
+                    Vector3 p = hair.JointPosition(s, j);
+                    Assert.That(float.IsNaN(p.x + p.y + p.z), Is.False);
+                    float authored = joints[j].localPosition.magnitude * scale;
+                    Assert.That(Vector3.Distance(joints[j].position, joints[j - 1].position), Is.EqualTo(authored).Within(authored * .05f), joints[j].name);
+                }
+                drop += hair.StyledPosition(s, joints.Length - 1).y - hair.JointPosition(s, joints.Length - 1).y;
+            }
+            Assert.That(drop / hair.StrandCount, Is.GreaterThan(.05f), "The hair hangs under the head, where the head is now.");
+        }
+
+        // Shown again before the hidden settle finished: only the remaining steps run, and the hair still hangs.
+        [Test]
+        public void HeadShownMidwayThroughTheHiddenSettle_FinishesItAndHangs()
+        {
+            var avatar = Avatar();
+            var hair = avatar.GetComponent<HairPhysics>();
+            Transform head = Head(avatar);
+            head.localScale = Vector3.zero;
+            hair.Tick(1f / 60);
+            hair.Tick(1f / 60);
+            Assert.That(hair.HasRememberedHang, Is.False);
+            head.localScale = Vector3.one;
+            hair.Tick(1f / 60);
+            float drop = 0;
+            for (int s = 0; s < hair.StrandCount; s++)
+            {
+                int tip = hair.Joints(s).Length - 1;
+                for (int j = 1; j <= tip; j++) Assert.That(hair.InsideCollider(hair.JointPosition(s, j), .01f), Is.False, hair.Joints(s)[j].name);
+                drop += hair.StyledPosition(s, tip).y - hair.JointPosition(s, tip).y;
+            }
+            Assert.That(drop / hair.StrandCount, Is.GreaterThan(.05f));
+        }
+
         // Regression: the local avatar's head is scaled to 0 for first person. Hair first built then measured every
         // segment as 0 long, pinning each joint onto its parent with noise for a direction: broken, flickering hair.
         [Test]

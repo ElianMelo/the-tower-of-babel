@@ -575,6 +575,10 @@ namespace TowerOfBabel
         /// <summary>True unless the local avatar's head is collapsed for the first-person camera.</summary>
         public bool IsLocalHeadVisible => hiddenHead == null || hiddenHead.localScale != Vector3.zero;
 
+        /// <summary>The head bone collapsed for the first-person camera (null when it never was), and its shown scale.</summary>
+        public Transform HiddenHead => hiddenHead;
+        public Vector3 ShownHeadScale => hiddenHeadScale;
+
         /// <summary>
         /// Shows the local avatar's head while the camera is behind it (third person) and collapses it again in first
         /// person. Does nothing for avatars whose head was never hidden.
