@@ -136,6 +136,8 @@ public static class FishingAuthoring
         Material line = LoadOrCreate("Fishing_Line", "Universal Render Pipeline/Unlit");
         line.SetColor("_BaseColor", new Color(.82f, .98f, 1f, .9f));
         SetTransparent(line, true);
+        // URP rebuilds the queue from _QueueOffset when it validates the material, so set both.
+        if (line.HasProperty("_QueueOffset")) line.SetFloat("_QueueOffset", FishingAssets.OverWaterQueue - (int)RenderQueue.Transparent);
         line.renderQueue = FishingAssets.OverWaterQueue;
         EditorUtility.SetDirty(line);
 
@@ -152,6 +154,7 @@ public static class FishingAuthoring
         fx.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
         fx.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
         fx.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        if (fx.HasProperty("_QueueOffset")) fx.SetFloat("_QueueOffset", FishingAssets.OverWaterQueue - (int)RenderQueue.Transparent);
         fx.renderQueue = FishingAssets.OverWaterQueue;
         fx.SetOverrideTag("RenderType", "Transparent");
         EditorUtility.SetDirty(fx);
@@ -317,8 +320,9 @@ public static class FishingAuthoring
     // ------------------------------------------------------------------ upgrade board and tab
 
     /// <summary>
-    /// The Fishing board: a 7x7 grid alternating Rarity Luck, Bite Speed and Perfect Arc, each stronger further from
-    /// the centre, plus a level-50 capstone of extra luck.
+    /// The Fishing board: a 7x7 grid cycling Fish Size (opens the size range toward super tiny and huge), Rarity Luck,
+    /// Fish Velocity (calms the fish on the reel) and Bar Size (grows the reel's catch bar), each stronger further from
+    /// the centre, plus a level-50 capstone that opens the size range further.
     /// </summary>
     public static UpgradeBoardData BuildFishBoard()
     {
@@ -327,29 +331,28 @@ public static class FishingAuthoring
         for (int column = 0; column < UpgradeTreeConfig.GridSize; column++)
         {
             int ring = Mathf.Max(Mathf.Abs(row - UpgradeTreeConfig.CenterCoordinate), Mathf.Abs(column - UpgradeTreeConfig.CenterCoordinate));
-            UpgradeEffectType effect = ((row + column) % 3) switch
+            UpgradeEffectType effect = ((row + column) % 4) switch
             {
-                0 => UpgradeEffectType.FishRarity, 1 => UpgradeEffectType.FishBiteSpeed, _ => UpgradeEffectType.FishPerfectZone
+                0 => UpgradeEffectType.FishSize, 1 => UpgradeEffectType.FishRarity, 2 => UpgradeEffectType.FishVelocity, _ => UpgradeEffectType.FishBarSize
             };
-            float value = effect switch
-            {
-                UpgradeEffectType.FishRarity => .05f + .025f * ring,
-                UpgradeEffectType.FishBiteSpeed => .25f + .1f * ring,
-                _ => 1.5f + .5f * ring
-            };
-            upgrades.Add(new UpgradeData($"fish_{row}_{column}", FishLabel(effect, value), row, column, effect, value));
+            upgrades.Add(new UpgradeData($"fish_{row}_{column}", FishLabel(effect, FishValue(effect, ring)), row, column, effect, FishValue(effect, ring)));
         }
-        upgrades.Add(new UpgradeData("fish_50", "Level 50\n\n" + FishLabel(UpgradeEffectType.FishRarity, .3f).Replace('\n', ' '),
-            UpgradeTreeConfig.LevelFiftyPrerequisiteRow, UpgradeTreeConfig.LevelFiftyPrerequisiteColumn, UpgradeEffectType.FishRarity, .3f, true));
+        upgrades.Add(new UpgradeData("fish_50", "Level 50\n\n" + FishLabel(UpgradeEffectType.FishSize, .3f).Replace('\n', ' '),
+            UpgradeTreeConfig.LevelFiftyPrerequisiteRow, UpgradeTreeConfig.LevelFiftyPrerequisiteColumn, UpgradeEffectType.FishSize, .3f, true));
         return new UpgradeBoardData(UpgradeJob.Fish, upgrades);
     }
 
-    public static string FishLabel(UpgradeEffectType effect, float value) => effect switch
+    /// <summary>One Fishing skill's value at <paramref name="ring"/> (0 the centre, 3 the edge).</summary>
+    public static float FishValue(UpgradeEffectType effect, int ring) => effect switch
     {
-        UpgradeEffectType.FishRarity => "Rarity Luck\n+" + (value * 100f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%",
-        UpgradeEffectType.FishBiteSpeed => "Bite Speed\n-" + value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "s",
-        _ => "Perfect Arc\n+" + value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "°"
+        UpgradeEffectType.FishSize => .03f + .015f * ring,
+        UpgradeEffectType.FishRarity => .04f + .02f * ring,
+        UpgradeEffectType.FishVelocity => .015f + .008f * ring,
+        _ => .006f + .003f * ring
     };
+
+    public static string FishLabel(UpgradeEffectType effect, float value) =>
+        TowerOfBabel.Interface.UpgradeTooltip.EffectName(effect) + "\n" + TowerOfBabel.Interface.UpgradeTooltip.FormatAmount(effect, value);
 
     public static void InstallUpgradeBoard()
     {

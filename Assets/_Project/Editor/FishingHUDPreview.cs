@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Renders every fishing HUD element (interaction prompt, waiting hint, skill-check wheel states, catch and escape
+/// Renders every fishing HUD element (interaction prompt, waiting hint, reel states, catch and escape
 /// cards) next to the shared Aero interaction popup and XP bar, in a disposable Edit Mode scene, so the fishing look
 /// can be compared with the rest of the interface. Output goes to
 /// <c>_Screenshots-and-previews-to-delete/fishing-hud/&lt;label&gt;/</c>.
@@ -74,10 +74,10 @@ public static class FishingHUDPreview
             hudCanvas.renderMode = RenderMode.ScreenSpaceCamera; hudCanvas.worldCamera = camera; hudCanvas.planeDistance = .1f;
             Canvas.ForceUpdateCanvases();
 
-            var check = new FishingSkillCheck
+            var reel = new FishingReel
             {
-                NeedleStart = 300f, ZoneStart = 150f, RegularWidth = 52f, PerfectWidth = 12f, SweepDuration = 1.2f, WarningDuration = .45f,
-                ScreenPosition = new Vector2(.62f, .58f)
+                Seed = 1234, Agility = .9f, Speed = .5f, BarSize = FishingRules.BaseBarSize, WarningDuration = .45f,
+                TimeLimit = FishingRules.ReelTimeLimit, ScreenPosition = new Vector2(.66f, .5f)
             };
             Color rare = FishingRules.RarityColor(FishRarity.Rare);
             var catches = new[] { new FishCatch(FishSpecies.PearlPuffer, 1f) };
@@ -120,29 +120,24 @@ public static class FishingHUDPreview
             hud.SampleEditor(1f);
             Render("03-rejected-hint");
 
-            // 4-6. The wheel: warning, sweeping (needle in the arc), answered.
+            // 4-7. The reel: warning, reeling with the fish in the bar, reeling with it slipping, and an escape.
+            bool hold = false;
             Reset();
-            hud.BeginCheck(check, rare, null);
+            hud.BeginReel(reel, rare, () => hold, null);
             hud.SampleEditor(.3f);
-            Render("04-wheel-warning");
+            Render("04-reel-warning");
             Reset();
-            hud.BeginCheck(check, rare, null);
-            hud.SampleEditor(check.WarningDuration + check.SweepDuration * (Gap(check) + 30f) / 360f);
-            Render("05-wheel-sweeping");
+            hud.BeginReel(reel, rare, () => hud.Simulation.BarPosition + reel.BarSize * .5f < hud.FishPositionNow, null);
+            hud.SampleEditor(reel.WarningDuration + 1.2f);
+            Render("05-reel-on-the-fish");
             Reset();
-            hud.BeginCheck(check, rare, null);
-            hud.SampleEditor(check.WarningDuration + check.SweepDuration * (Gap(check) + 6f) / 360f);
-            hud.Press();
-            hud.ShowVerdict(FishingHit.Perfect);
-            hud.SampleEditor(.5f);
-            Render("06-wheel-perfect");
+            hud.BeginReel(reel, rare, () => true, null);
+            hud.SampleEditor(reel.WarningDuration + 1.5f);
+            Render("06-reel-slipping");
             Reset();
-            hud.BeginCheck(check, rare, null);
-            hud.SampleEditor(check.WarningDuration + .1f);
-            hud.Press();
-            hud.ShowVerdict(FishingHit.Miss);
-            hud.SampleEditor(.5f);
-            Render("07-wheel-missed");
+            hud.BeginReel(reel, rare, () => false, null);
+            hud.SampleEditor(reel.WarningDuration + 2.2f);
+            Render("07-reel-got-away");
 
             // 8-10. Catch cards.
             Reset();
@@ -163,8 +158,8 @@ public static class FishingHUDPreview
             interaction.Show("Stone", "Ready to gather", new Color(.14f, .37f, .47f), "Press E to gather",
                 TowerOfBabel.Resources.Interaction.InteractionResourceData.Gather(TowerOfBabel.Resources.ResourceType.Stone, 1));
             hud.ShowCatch(catches, FishingHit.Regular, 4, 9, 3);
-            hud.BeginCheck(check, rare, null);
-            hud.SampleEditor(check.WarningDuration + check.SweepDuration * (Gap(check) + 30f) / 360f);
+            hud.BeginReel(reel, rare, () => hud.Simulation.BarPosition + reel.BarSize * .5f < hud.FishPositionNow, null);
+            hud.SampleEditor(reel.WarningDuration + .8f);
             Render("11-overview-with-shared-prompt");
             return string.Join("\n", shots);
         }
@@ -178,9 +173,6 @@ public static class FishingHUDPreview
             UnityEngine.Object.DestroyImmediate(pixels);
         }
     }
-
-    /// <summary>Degrees of needle travel from its start to the arc.</summary>
-    private static float Gap(FishingSkillCheck check) => Mathf.Repeat(check.ZoneStart - check.NeedleStart, 360f);
 
     private static void Scaler(GameObject go)
     {

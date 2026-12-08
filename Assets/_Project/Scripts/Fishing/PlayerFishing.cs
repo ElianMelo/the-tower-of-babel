@@ -7,8 +7,8 @@ namespace TowerOfBabel.Fishing
 {
     /// <summary>
     /// The local player's fishing input. Aim at open water within reach (nothing else targeted) and press E to cast;
-    /// wait for the bite (E reels the line back in, moving gives up); when the skill-check wheel appears press E or the
-    /// left mouse button as the needle crosses the arc. The server decides everything (<see cref="NetworkFishingService"/>);
+    /// wait for the bite (E reels the line back in, moving gives up); when the reel appears hold E or the left mouse
+    /// button to lift the green bar and keep the fish inside it until the meter fills. The server decides everything (<see cref="NetworkFishingService"/>);
     /// this plays the avatar's animations, predicts the throw on the key press and runs the <see cref="FishingHUD"/>.
     /// </summary>
     [DisallowMultipleComponent]
@@ -155,11 +155,16 @@ namespace TowerOfBabel.Fishing
         private void UpdateChecking(bool blocked)
         {
             if (hud == null) return;
-            if (!blocked && (TowerOfBabel.Settings.GameInput.InteractPressed || Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame))
-                hud.Press();
-            // The server answers within the grace period; if not, give up locally.
-            if (Time.time - modeAt > 6f) EndSession(cancelAnimation: true);
+            reelBlocked = blocked;
+            // The reel runs its course (warning plus time limit); the server answers within the grace period after.
+            if (Time.time - modeAt > FishingRules.WarningDuration + FishingRules.ReelTimeLimit + 6f) EndSession(cancelAnimation: true);
         }
+
+        private bool reelBlocked;
+
+        /// <summary>E or the left mouse button held lifts the reel's catch bar (not while a menu has the input).</summary>
+        private bool ReelHeld() => !reelBlocked &&
+            (TowerOfBabel.Settings.GameInput.InteractHeld || Mouse.current != null && Mouse.current.leftButton.isPressed);
 
         private void UpdateLanded()
         {
@@ -170,12 +175,13 @@ namespace TowerOfBabel.Fishing
 
         // ------------------------------------------------------------------ service events
 
-        private void HandleSkillCheck(FishingSkillCheck check)
+        private void HandleReel(FishingReel reel)
         {
             if (Current != Mode.Fishing) return;
             SetMode(Mode.Checking);
+            reelBlocked = false;
             visuals?.PlayFishing(PlayerAnimationTrigger.FishFight);
-            Hud?.BeginCheck(check, biteTint, angle => NetworkFishingService.Instance?.SubmitSkillCheck(angle));
+            Hud?.BeginReel(reel, biteTint, ReelHeld, (caught, flawless) => NetworkFishingService.Instance?.SubmitReel(caught, flawless));
         }
 
         private void HandleResult(FishingResult result)
@@ -219,7 +225,7 @@ namespace TowerOfBabel.Fishing
             Unsubscribe();
             subscribed = service;
             if (service == null) return;
-            service.LocalSkillCheck += HandleSkillCheck;
+            service.LocalReel += HandleReel;
             service.LocalResult += HandleResult;
             service.LocalRejected += HandleRejected;
         }
@@ -227,7 +233,7 @@ namespace TowerOfBabel.Fishing
         private void Unsubscribe()
         {
             if (subscribed == null) return;
-            subscribed.LocalSkillCheck -= HandleSkillCheck;
+            subscribed.LocalReel -= HandleReel;
             subscribed.LocalResult -= HandleResult;
             subscribed.LocalRejected -= HandleRejected;
             subscribed = null;

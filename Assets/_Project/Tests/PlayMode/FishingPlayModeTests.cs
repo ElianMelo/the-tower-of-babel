@@ -186,25 +186,25 @@ namespace TowerOfBabel.Resources.Tests
         }
 
         [UnityTest]
-        public IEnumerator SkillCheck_SweepsAnswersAndRunsOut()
+        public IEnumerator Reel_RunsOnTheGameClockCatchesAndLetsGo()
         {
             FishingHUD hud = FishingHUD.Create();
             try
             {
-                var check = new FishingSkillCheck
+                var reel = new FishingReel
                 {
-                    ZoneStart = 150f, RegularWidth = 52f, PerfectWidth = 12f, SweepDuration = .8f, WarningDuration = .2f,
-                    ScreenPosition = new Vector2(.4f, .6f)
+                    Seed = 7, Agility = 1f, Speed = .5f, BarSize = .94f, WarningDuration = .2f,
+                    TimeLimit = FishingRules.ReelTimeLimit, ScreenPosition = new Vector2(.66f, .5f)
                 };
-                float answered = -2f;
-                hud.BeginCheck(check, Color.cyan, angle => answered = angle);
-                Assert.That(hud.State, Is.EqualTo(FishingHUD.WheelState.Warning));
+                bool? caught = null, flawless = null;
+                hud.BeginReel(reel, Color.cyan, () => false, (c, f) => { caught = c; flawless = f; });
+                Assert.That(hud.State, Is.EqualTo(FishingHUD.ReelPhase.Warning));
                 yield return Seconds(.35f);
-                Assert.That(hud.State, Is.EqualTo(FishingHUD.WheelState.Sweeping));
-                Assert.That(hud.Press(), Is.True);
-                Assert.That(answered, Is.InRange(0f, 360f));
-                Assert.That(hud.State, Is.EqualTo(FishingHUD.WheelState.Answered));
-                Assert.That(hud.Press(), Is.False, "One answer per check.");
+                Assert.That(hud.State, Is.EqualTo(FishingHUD.ReelPhase.Reeling));
+                yield return Seconds(FishingRules.MinCatchTime + .3f);
+                Assert.That(caught, Is.True);
+                Assert.That(flawless, Is.True);
+                Assert.That(hud.State, Is.EqualTo(FishingHUD.ReelPhase.Answered).Or.EqualTo(FishingHUD.ReelPhase.Closing).Or.EqualTo(FishingHUD.ReelPhase.Hidden));
                 hud.ShowVerdict(FishingHit.Perfect);
                 Assert.That(hud.VerdictText, Is.EqualTo("PERFECT!"));
 
@@ -213,13 +213,13 @@ namespace TowerOfBabel.Resources.Tests
                 Assert.That(hud.CardTitleText, Is.EqualTo("True Size Pearl Puffer"));
                 Assert.That(hud.CardPointsText, Is.EqualTo("Size 1 + Rarity 3 = 4 pts"));
 
-                answered = -2f;
-                hud.BeginCheck(check, Color.cyan, angle => answered = angle);
-                yield return Seconds(1.2f);
-                Assert.That(hud.State, Is.EqualTo(FishingHUD.WheelState.Sweeping), "The needle goes round twice before the fish escapes.");
-                yield return Seconds(.9f);
-                Assert.That(float.IsNaN(answered), Is.True, "Letting the needle run out answers a miss.");
-                Assert.That(hud.VerdictText, Is.EqualTo("MISSED"));
+                yield return Seconds(2.2f);
+                caught = null;
+                reel.BarSize = .05f;
+                hud.BeginReel(reel, Color.cyan, () => false, (c, f) => caught = c);
+                yield return Seconds(.2f + FishingRules.StartProgress / FishingRules.EscapeRate + .4f);
+                Assert.That(caught, Is.False, "Letting the fish slip away empties the meter.");
+                Assert.That(hud.VerdictText, Is.EqualTo("GOT AWAY"));
             }
             finally { Object.Destroy(hud.gameObject); }
         }

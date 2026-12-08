@@ -9,7 +9,7 @@ namespace TowerOfBabel.Fishing
     /// <summary>The five fish of the tower's lakes, one per rarity. Byte values are replicated.</summary>
     public enum FishSpecies : byte { BubbleMinnow = 0, GlassPerch = 1, PearlPuffer = 2, AuroraKoi = 3, HaloMoonfish = 4 }
 
-    /// <summary>The skill check's outcome: the small perfect arc lands two fish, the regular arc one, a miss none.</summary>
+    /// <summary>The reel's outcome: a flawless reel (the fish never left the bar) lands two fish, a catch one, an escape none.</summary>
     public enum FishingHit : byte { Miss = 0, Regular = 1, Perfect = 2 }
 
     /// <summary>One species: its rarity, real length (metres) and presentation.</summary>
@@ -46,27 +46,45 @@ namespace TowerOfBabel.Fishing
     }
 
     /// <summary>
-    /// The skill check the server hands the client when a fish bites. Wheel angles are degrees clockwise from the top.
-    /// The needle starts at <see cref="NeedleStart"/> and goes round <see cref="FishingRules.Spins"/> times; answers are
-    /// the needle's travel (degrees since it started, 0 to <see cref="FishingRules.MaxTravel"/>), not its wheel angle.
+    /// The reel the server hands the client when a fish bites: a vertical track where the fish darts up and down
+    /// (deterministic from <see cref="Seed"/>, so client and server agree) and the player holds the catch bar over it
+    /// to fill the catch meter. All positions are fractions of the track height, 0 at the bottom.
     /// </summary>
     [Serializable]
-    public struct FishingSkillCheck
+    public struct FishingReel
     {
-        /// <summary>Wheel angle where the needle starts sweeping.</summary>
-        public float NeedleStart;
-        /// <summary>Wheel angle where the regular arc starts; the perfect arc sits at its leading edge (the needle reaches it first).</summary>
-        public float ZoneStart;
-        public float RegularWidth;
-        public float PerfectWidth;
-        /// <summary>Seconds the needle takes for one turn of the wheel (it makes <see cref="FishingRules.Spins"/>).</summary>
-        public float SweepDuration;
-        /// <summary>Seconds of warning (bobber plunge, "!" and chime) before the needle starts.</summary>
+        public int Seed;
+        /// <summary>Times per second the fish picks a new spot (lowered by the Fishing tree's fish velocity).</summary>
+        public float Agility;
+        /// <summary>Fastest the fish moves, in track heights per second.</summary>
+        public float Speed;
+        /// <summary>Height of the catch bar as a fraction of the track (raised by the Fishing tree's bar size).</summary>
+        public float BarSize;
+        /// <summary>Seconds of warning (bobber plunge, "!" and chime) before the fish starts moving.</summary>
         public float WarningDuration;
-        /// <summary>Viewport position of the wheel's centre (0-1 each axis).</summary>
+        /// <summary>Seconds after the warning before the fish gets away whatever the meter says.</summary>
+        public float TimeLimit;
+        /// <summary>Viewport position of the reel's centre (0-1 each axis).</summary>
         public Vector2 ScreenPosition;
+    }
 
-        public FishingHit Evaluate(float needleAngle) => FishingRules.Evaluate(this, needleAngle);
+    /// <summary>The client's reel simulation for one frame: the bar, its velocity, the meter and whether the fish ever slipped.</summary>
+    public struct FishingReelState
+    {
+        /// <summary>Bottom of the catch bar, 0 to 1 - bar size.</summary>
+        public float BarPosition;
+        public float BarVelocity;
+        /// <summary>The catch meter, 0 (the fish gets away) to 1 (landed).</summary>
+        public float Progress;
+        /// <summary>Seconds since the fish started moving.</summary>
+        public float Elapsed;
+        /// <summary>False once the fish has left the bar: only a flawless reel is perfect.</summary>
+        public bool Flawless;
+        public bool Caught => Progress >= 1f;
+        public bool Escaped => Progress <= 0f;
+        public bool Finished => Caught || Escaped;
+
+        public static FishingReelState Start => new() { BarPosition = 0f, Progress = FishingRules.StartProgress, Flawless = true };
     }
 
     /// <summary>
@@ -82,16 +100,28 @@ namespace TowerOfBabel.Fishing
         public const float SizeSpread = .42f;
         public const int MaxSizePoints = 5, MaxRarityPoints = 5;
 
+        /// <summary>
+        /// Size factors a fish can roll before any Fish Size upgrade: close to true size. The Fishing tree's fish size
+        /// widens this toward the full <see cref="MinSizeFactor"/>-<see cref="MaxSizeFactor"/> range.
+        /// </summary>
+        public const float BaseMinSizeFactor = .8f, BaseMaxSizeFactor = 1.25f;
+
         public const float MinBiteDelay = 6f, MaxBiteDelay = 12f, FastestBiteDelay = 1.5f;
-        public const float RegularZoneWidth = 52f, BasePerfectZoneWidth = 12f, MaxPerfectShare = .8f;
-        public const float SweepDuration = 1.15f, WarningDuration = .55f;
-        /// <summary>The arc may start no earlier than this, so the player always sees the needle coming.</summary>
-        /// <summary>The needle never starts on the arc, nor this many degrees before it.</summary>
-        public const float MinZoneGap = 20f;
-        /// <summary>Full turns the needle makes before the fish gets away, so an arc just past the start still gets a fair pass.</summary>
-        public const int Spins = 2;
-        /// <summary>Degrees of needle travel before the check runs out.</summary>
-        public const float MaxTravel = 360f * Spins;
+        public const float WarningDuration = .7f;
+
+        // The reel (see FishingReel).
+        /// <summary>Catch bar height (fraction of the track) before any Bar Size upgrade, and the most it can grow to.</summary>
+        public const float BaseBarSize = .22f, MaxBarSize = .5f;
+        /// <summary>How much the Fish Velocity upgrades can calm a fish at most (fraction of its agility and speed).</summary>
+        public const float MaxCalm = .6f;
+        /// <summary>The meter starts here, fills at <see cref="CatchRate"/> per second while the fish is in the bar and drains at <see cref="EscapeRate"/>.</summary>
+        public const float StartProgress = .3f, CatchRate = .4f, EscapeRate = .28f;
+        /// <summary>Holding lifts the bar at this acceleration (track heights / s²); letting go it falls at <see cref="BarGravity"/>.</summary>
+        public const float BarLift = 3.4f, BarGravity = 2.6f, BarMaxSpeed = 1.6f, BarBounce = .35f;
+        /// <summary>Seconds after the warning before the fish gets away regardless.</summary>
+        public const float ReelTimeLimit = 30f;
+        /// <summary>Seconds the fastest possible catch takes: the meter filling non-stop from its start.</summary>
+        public const float MinCatchTime = (1f - StartProgress) / CatchRate;
         /// <summary>Maximum cast distance from the player's feet (metres, horizontal).</summary>
         public const float MaxCastDistance = 22f, MinCastDistance = 2.5f;
         /// <summary>Water must be at least this deep under the bobber.</summary>
@@ -203,76 +233,142 @@ namespace TowerOfBabel.Fishing
         }
 
         /// <summary>
-        /// A size factor from a log-normal roll around true size, clamped to the range: about half the fish are
-        /// worth 1 size point and roughly one in twelve is super tiny or huge.
+        /// How far toward the extremes sizes may roll with the Fishing tree's fish size bonus: 0 keeps fish close to
+        /// true size (<see cref="BaseMinSizeFactor"/>-<see cref="BaseMaxSizeFactor"/>), 1 opens the full range.
         /// </summary>
-        public static float RollSize(System.Random random)
+        public static float SizeReach(float sizeBonus) => Mathf.Clamp01(sizeBonus);
+
+        public static float MinRollableSize(float sizeBonus) =>
+            Mathf.Exp(Mathf.Lerp(Mathf.Log(BaseMinSizeFactor), Mathf.Log(MinSizeFactor), SizeReach(sizeBonus)));
+
+        public static float MaxRollableSize(float sizeBonus) =>
+            Mathf.Exp(Mathf.Lerp(Mathf.Log(BaseMaxSizeFactor), Mathf.Log(MaxSizeFactor), SizeReach(sizeBonus)));
+
+        /// <summary>
+        /// A size factor from a log-normal roll around true size, clamped to the range the fish size bonus opens.
+        /// With the full range about half the fish are worth 1 size point and roughly one in twelve is super tiny or
+        /// huge; without any bonus every fish stays near true size.
+        /// </summary>
+        public static float RollSize(System.Random random, float sizeBonus = 1f)
         {
             double u1 = 1.0 - random.NextDouble(), u2 = random.NextDouble();
             double normal = Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Cos(2.0 * Math.PI * u2);
             float t = Mathf.Clamp((float)normal * SizeSpread, -1f, 1f);
-            float log = t < 0f ? -t * Mathf.Log(MinSizeFactor) : t * Mathf.Log(MaxSizeFactor);
-            return Mathf.Clamp(Mathf.Exp(log), MinSizeFactor, MaxSizeFactor);
+            float low = MinRollableSize(sizeBonus), high = MaxRollableSize(sizeBonus);
+            float log = t < 0f ? -t * Mathf.Log(low) : t * Mathf.Log(high);
+            return Mathf.Clamp(Mathf.Exp(log), low, high);
         }
 
-        /// <summary>Seconds until a fish bites, shortened by the Fishing tree's bite speed (seconds).</summary>
+        /// <summary>Seconds until a fish bites, shortened by <paramref name="biteSpeed"/> seconds.</summary>
         public static float RollBiteDelay(System.Random random, float biteSpeed)
         {
             float delay = Mathf.Lerp(MinBiteDelay, MaxBiteDelay, (float)random.NextDouble());
             return Mathf.Max(FastestBiteDelay, delay - Mathf.Max(0f, biteSpeed));
         }
 
-        /// <summary>The perfect arc's width (degrees) with the Fishing tree's bonus, never above 80% of the regular arc.</summary>
-        public static float PerfectWidth(float perfectBonus) =>
-            Mathf.Clamp(BasePerfectZoneWidth + Mathf.Max(0f, perfectBonus), 1f, RegularZoneWidth * MaxPerfectShare);
+        // ------------------------------------------------------------------ the reel
 
-        public static FishingSkillCheck RollSkillCheck(System.Random random, float perfectBonus)
+        /// <summary>How restless each rarity's fish is: times per second it picks a new spot, and its top speed.</summary>
+        public static float BaseAgility(FishRarity rarity) => rarity switch
         {
-            // The needle starts anywhere; the arc lies anywhere ahead of it that isn't right under it.
-            float needle = (float)random.NextDouble() * 360f;
-            float gap = Mathf.Lerp(MinZoneGap, 360f - RegularZoneWidth - MinZoneGap, (float)random.NextDouble());
-            return new FishingSkillCheck
+            FishRarity.Uncommon => 1.05f, FishRarity.Rare => 1.3f, FishRarity.Epic => 1.6f, FishRarity.Legendary => 2f, _ => .85f
+        };
+
+        public static float BaseSpeed(FishRarity rarity) => rarity switch
+        {
+            FishRarity.Uncommon => .55f, FishRarity.Rare => .68f, FishRarity.Epic => .82f, FishRarity.Legendary => 1f, _ => .45f
+        };
+
+        /// <summary>The catch bar's height with the Fishing tree's bar size bonus (fraction of the track).</summary>
+        public static float BarSize(float barBonus) => Mathf.Clamp(BaseBarSize + Mathf.Max(0f, barBonus), .05f, MaxBarSize);
+
+        /// <summary>The fraction of agility and speed the Fishing tree's fish velocity takes off, capped at <see cref="MaxCalm"/>.</summary>
+        public static float Calm(float velocityBonus) => Mathf.Clamp(velocityBonus, 0f, MaxCalm);
+
+        public static FishingReel RollReel(System.Random random, FishRarity rarity, float velocityBonus, float barBonus)
+        {
+            float keep = 1f - Calm(velocityBonus);
+            return new FishingReel
             {
-                NeedleStart = needle,
-                ZoneStart = Mathf.Repeat(needle + gap, 360f),
-                RegularWidth = RegularZoneWidth,
-                PerfectWidth = PerfectWidth(perfectBonus),
-                SweepDuration = SweepDuration,
+                Seed = random.Next(1, int.MaxValue),
+                Agility = BaseAgility(rarity) * keep,
+                Speed = BaseSpeed(rarity) * Mathf.Lerp(1f, keep, .7f),
+                BarSize = BarSize(barBonus),
                 WarningDuration = WarningDuration,
-                // Anywhere in the middle of the screen, clear of the edges and the HUD.
-                ScreenPosition = new Vector2(Mathf.Lerp(.28f, .72f, (float)random.NextDouble()),
-                    Mathf.Lerp(.3f, .7f, (float)random.NextDouble()))
+                TimeLimit = ReelTimeLimit,
+                // Right of the crosshair, clear of the player and the line.
+                ScreenPosition = new Vector2(Mathf.Lerp(.64f, .7f, (float)random.NextDouble()), .5f)
             };
         }
 
-        /// <summary>Needle travel (degrees since it started) <paramref name="elapsed"/> seconds after the sweep started.</summary>
-        public static float NeedleAngle(FishingSkillCheck check, float elapsed) =>
-            check.SweepDuration > 0f ? Mathf.Max(0f, elapsed) / check.SweepDuration * 360f : MaxTravel;
-
-        /// <summary>Where on the wheel (degrees clockwise from the top) the needle is after <paramref name="travel"/> degrees.</summary>
-        public static float WheelAngle(FishingSkillCheck check, float travel) => Mathf.Repeat(check.NeedleStart + travel, 360f);
-
-        /// <summary>Seconds from the bite to the needle running out: the warning plus every turn.</summary>
-        public static float CheckDuration(FishingSkillCheck check) => check.WarningDuration + check.SweepDuration * Spins;
-
-        /// <summary>The hit for a press after <paramref name="needleTravel"/> degrees of needle travel.</summary>
-        public static FishingHit Evaluate(FishingSkillCheck check, float needleTravel)
+        /// <summary>
+        /// Where the fish is (centre, 0-1 of the track) <paramref name="time"/> seconds after it started moving. It
+        /// glides between spots picked from the reel's seed, easing in and out, never faster than its speed allows.
+        /// Pure: the same reel and time always give the same answer.
+        /// </summary>
+        public static float FishPosition(FishingReel reel, float time)
         {
-            if (float.IsNaN(needleTravel) || needleTravel < 0f || needleTravel >= MaxTravel) return FishingHit.Miss;
-            float into = Mathf.Repeat(WheelAngle(check, needleTravel) - check.ZoneStart, 360f);
-            if (into >= check.RegularWidth) return FishingHit.Miss;
-            return into < check.PerfectWidth ? FishingHit.Perfect : FishingHit.Regular;
+            var random = new System.Random(reel.Seed);
+            float from = .3f + .4f * (float)random.NextDouble(), at = 0f;
+            float agility = Mathf.Max(.05f, reel.Agility), speed = Mathf.Max(.02f, reel.Speed);
+            time = Mathf.Max(0f, time);
+            for (int guard = 0; guard < 10000; guard++)
+            {
+                float hold = (.6f + .8f * (float)random.NextDouble()) / agility;
+                // A darting fish sometimes jumps far, a calm one drifts.
+                float reach = Mathf.Min(speed * hold, .85f) * (.35f + .65f * (float)random.NextDouble());
+                float direction = random.NextDouble() < .5 ? -1f : 1f;
+                float to = from + direction * reach;
+                if (to < .06f || to > .94f) to = from - direction * reach;
+                to = Mathf.Clamp(to, .06f, .94f);
+                if (time < at + hold)
+                {
+                    float t = (time - at) / hold;
+                    return Mathf.Lerp(from, to, t * t * (3f - 2f * t));
+                }
+                at += hold;
+                from = to;
+            }
+            return from;
         }
+
+        /// <summary>True when the fish's centre lies on the catch bar.</summary>
+        public static bool FishInBar(FishingReel reel, float barPosition, float fishPosition) =>
+            fishPosition >= barPosition && fishPosition <= barPosition + reel.BarSize;
+
+        /// <summary>One frame of the reel: the bar rises while <paramref name="holding"/>, falls otherwise, and the meter fills or drains.</summary>
+        public static FishingReelState Step(FishingReel reel, FishingReelState state, bool holding, float deltaTime)
+        {
+            if (state.Finished || deltaTime <= 0f) return state;
+            float top = 1f - reel.BarSize;
+            state.BarVelocity = Mathf.Clamp(state.BarVelocity + (holding ? BarLift : -BarGravity) * deltaTime, -BarMaxSpeed, BarMaxSpeed);
+            state.BarPosition += state.BarVelocity * deltaTime;
+            if (state.BarPosition < 0f) { state.BarPosition = 0f; state.BarVelocity = -state.BarVelocity * BarBounce; }
+            if (state.BarPosition > top) { state.BarPosition = top; state.BarVelocity = 0f; }
+            state.Elapsed += deltaTime;
+            bool inside = FishInBar(reel, state.BarPosition, FishPosition(reel, state.Elapsed));
+            if (!inside) state.Flawless = false;
+            state.Progress = Mathf.Clamp01(state.Progress + (inside ? CatchRate : -EscapeRate) * deltaTime);
+            if (state.Elapsed >= reel.TimeLimit && !state.Caught) state.Progress = 0f;
+            return state;
+        }
+
+        /// <summary>The hit for a finished reel: flawless is perfect (two fish), caught is regular, escaped is a miss.</summary>
+        public static FishingHit Outcome(FishingReelState state) =>
+            state.Caught ? state.Flawless ? FishingHit.Perfect : FishingHit.Regular : FishingHit.Miss;
+
+        /// <summary>Seconds from the bite to the reel running out: the warning plus the time limit.</summary>
+        public static float ReelDuration(FishingReel reel) => reel.WarningDuration + reel.TimeLimit;
 
         /// <summary>A regular hit lands one fish, a perfect hit two, a miss none.</summary>
         public static int FishCount(FishingHit hit) => hit switch { FishingHit.Perfect => 2, FishingHit.Regular => 1, _ => 0 };
 
         /// <summary>Rolls the fish for a hit: same species, each with its own size, the biggest first.</summary>
-        public static FishCatch[] RollCatch(System.Random random, FishSpecies species, FishingHit hit)
+        public static FishCatch[] RollCatch(System.Random random, FishSpecies species, FishingHit hit, float sizeBonus = 1f)
         {
             var fish = new FishCatch[FishCount(hit)];
             for (int i = 0; i < fish.Length; i++)
-                fish[i] = new FishCatch(species, RollSize(random));
+                fish[i] = new FishCatch(species, RollSize(random, sizeBonus));
             Array.Sort(fish, (a, b) => b.SizeFactor.CompareTo(a.SizeFactor));
             return fish;
         }

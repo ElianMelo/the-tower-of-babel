@@ -120,64 +120,130 @@ namespace TowerOfBabel.Resources.Tests
             }
         }
 
-        // ------------------------------------------------------------------ skill check
+        // ------------------------------------------------------------------ the reel
 
-        [Test]
-        public void SkillCheck_PerfectArcSitsAtTheLeadingEdgeOfTheRegularArc()
+        private static FishingReel TestReel(float barSize, int seed = 7, float warning = .2f) => new()
         {
-            var check = new FishingSkillCheck { ZoneStart = 200f, RegularWidth = 52f, PerfectWidth = 12f, SweepDuration = 1f, WarningDuration = .5f };
-            Assert.That(check.Evaluate(199.9f), Is.EqualTo(FishingHit.Miss));
-            Assert.That(check.Evaluate(200f), Is.EqualTo(FishingHit.Perfect));
-            Assert.That(check.Evaluate(211.9f), Is.EqualTo(FishingHit.Perfect));
-            Assert.That(check.Evaluate(212f), Is.EqualTo(FishingHit.Regular));
-            Assert.That(check.Evaluate(251.9f), Is.EqualTo(FishingHit.Regular));
-            Assert.That(check.Evaluate(252f), Is.EqualTo(FishingHit.Miss));
-            Assert.That(check.Evaluate(float.NaN), Is.EqualTo(FishingHit.Miss));
-            Assert.That(FishingRules.NeedleAngle(check, .5f), Is.EqualTo(180f).Within(1e-3f));
+            Seed = seed, Agility = 1f, Speed = .5f, BarSize = barSize, WarningDuration = warning,
+            TimeLimit = FishingRules.ReelTimeLimit, ScreenPosition = new Vector2(.5f, .5f)
+        };
+
+        private static FishingReelState Run(FishingReel reel, System.Func<FishingReelState, bool> holding)
+        {
+            FishingReelState state = FishingReelState.Start;
+            for (int i = 0; i < 20000 && !state.Finished; i++)
+                state = FishingRules.Step(reel, state, holding(state), FishingHUD.StepSize);
+            return state;
         }
 
         [Test]
-        public void SkillCheck_NeedleStartsAnywhereAndGoesRoundTwiceBeforeTheFishEscapes()
+        public void Reel_VelocityCalmsTheFishAndBarSizeWidensTheBar()
         {
-            Assert.That(FishingRules.Spins, Is.EqualTo(2));
-            Assert.That(FishingRules.MaxTravel, Is.EqualTo(720f));
-            // The needle starts at 300; the arc runs 320-372 (wrapping past the top).
-            var check = new FishingSkillCheck { NeedleStart = 300f, ZoneStart = 320f, RegularWidth = 52f, PerfectWidth = 12f, SweepDuration = 1f, WarningDuration = .5f };
-            Assert.That(check.Evaluate(0f), Is.EqualTo(FishingHit.Miss), "A press during the warning never lands.");
-            Assert.That(check.Evaluate(19.9f), Is.EqualTo(FishingHit.Miss));
-            Assert.That(check.Evaluate(20f), Is.EqualTo(FishingHit.Perfect), "First pass, leading edge.");
-            Assert.That(check.Evaluate(65f), Is.EqualTo(FishingHit.Regular), "Past the top of the wheel, still in the arc.");
-            Assert.That(check.Evaluate(80f), Is.EqualTo(FishingHit.Miss));
-            Assert.That(check.Evaluate(380f), Is.EqualTo(FishingHit.Perfect), "Second pass.");
-            Assert.That(check.Evaluate(425f), Is.EqualTo(FishingHit.Regular));
-            Assert.That(check.Evaluate(720f), Is.EqualTo(FishingHit.Miss), "Two turns and the fish is gone.");
-            Assert.That(FishingRules.WheelAngle(check, 90f), Is.EqualTo(30f).Within(1e-3f));
-            Assert.That(FishingRules.CheckDuration(check), Is.EqualTo(2.5f).Within(1e-4f));
-            Assert.That(NetworkFishingService.JudgeAnswer(check, 380f, 1.2f, .25f), Is.EqualTo(FishingHit.Miss), "The second pass can't be claimed early.");
-            Assert.That(NetworkFishingService.JudgeAnswer(check, 380f, 1.4f + .5f, .25f), Is.EqualTo(FishingHit.Perfect));
+            FishingReel wild = FishingRules.RollReel(new System.Random(4), FishRarity.Legendary, 0f, 0f);
+            FishingReel calm = FishingRules.RollReel(new System.Random(4), FishRarity.Legendary, .3f, .1f);
+            Assert.That(calm.Agility, Is.LessThan(wild.Agility), "Fish velocity slows how often the fish changes direction.");
+            Assert.That(calm.Speed, Is.LessThan(wild.Speed));
+            Assert.That(wild.BarSize, Is.EqualTo(FishingRules.BaseBarSize).Within(1e-5f));
+            Assert.That(calm.BarSize, Is.EqualTo(FishingRules.BaseBarSize + .1f).Within(1e-5f));
+            Assert.That(FishingRules.BarSize(100f), Is.EqualTo(FishingRules.MaxBarSize));
+            Assert.That(FishingRules.Calm(100f), Is.EqualTo(FishingRules.MaxCalm));
+            Assert.That(FishingRules.BaseAgility(FishRarity.Legendary), Is.GreaterThan(FishingRules.BaseAgility(FishRarity.Common)), "Rarer fish dart more.");
+            Assert.That(wild.ScreenPosition.x, Is.InRange(.64f, .7f));
+            Assert.That(wild.WarningDuration, Is.EqualTo(FishingRules.WarningDuration));
         }
 
         [Test]
-        public void SkillCheck_RollsAReachableZoneAndAScreenSpotAwayFromTheEdges()
+        public void FishPosition_IsDeterministicStaysOnTheTrackAndGlides()
         {
-            var random = new System.Random(5);
-            for (int i = 0; i < 500; i++)
+            FishingReel reel = FishingRules.RollReel(new System.Random(9), FishRarity.Epic, 0f, 0f);
+            float previous = FishingRules.FishPosition(reel, 0f);
+            Assert.That(previous, Is.InRange(.3f, .7f), "The fish starts mid-track.");
+            float min = 1f, max = 0f;
+            const float dt = .02f;
+            for (float t = dt; t < 30f; t += dt)
             {
-                FishingSkillCheck check = FishingRules.RollSkillCheck(random, 0f);
-                Assert.That(check.NeedleStart, Is.InRange(0f, 360f));
-                Assert.That(check.ZoneStart, Is.InRange(0f, 360f));
-                float gap = Mathf.Repeat(check.ZoneStart - check.NeedleStart, 360f);
-                Assert.That(gap, Is.GreaterThanOrEqualTo(FishingRules.MinZoneGap - 1e-3f), "The needle never starts on or right before the arc.");
-                Assert.That(gap + check.RegularWidth, Is.LessThanOrEqualTo(360f - FishingRules.MinZoneGap + 1e-3f), "...nor just past it.");
-                Assert.That(check.Evaluate(0f), Is.EqualTo(FishingHit.Miss));
-                Assert.That(check.ScreenPosition.x, Is.InRange(.28f, .72f));
-                Assert.That(check.ScreenPosition.y, Is.InRange(.3f, .7f));
-                Assert.That(check.PerfectWidth, Is.EqualTo(FishingRules.BasePerfectZoneWidth));
+                float p = FishingRules.FishPosition(reel, t);
+                Assert.That(p, Is.InRange(.06f, .94f));
+                Assert.That(Mathf.Abs(p - previous), Is.LessThanOrEqualTo(1.5f * reel.Speed * dt + 1e-3f), $"No teleport at {t:0.00}s.");
+                Assert.That(FishingRules.FishPosition(reel, t), Is.EqualTo(p), "Same reel, same time, same spot.");
+                min = Mathf.Min(min, p); max = Mathf.Max(max, p);
+                previous = p;
             }
-            var starts = Enumerable.Range(0, 200).Select(_ => FishingRules.RollSkillCheck(random, 0f).NeedleStart).ToArray();
-            Assert.That(starts.Max() - starts.Min(), Is.GreaterThan(300f), "The needle starts all round the wheel.");
-            Assert.That(FishingRules.PerfectWidth(10f), Is.EqualTo(22f));
-            Assert.That(FishingRules.PerfectWidth(1000f), Is.EqualTo(FishingRules.RegularZoneWidth * FishingRules.MaxPerfectShare), "The perfect arc never swallows the regular one.");
+            Assert.That(max - min, Is.GreaterThan(.3f), "The fish moves up and down the bar.");
+        }
+
+        [Test]
+        public void Step_HoldingLiftsTheBarAndReleasingDropsIt()
+        {
+            FishingReel reel = TestReel(.2f);
+            FishingReelState state = FishingReelState.Start;
+            for (int i = 0; i < 24; i++) state = FishingRules.Step(reel, state, true, FishingHUD.StepSize);
+            Assert.That(state.BarPosition, Is.GreaterThan(0f));
+            Assert.That(state.BarVelocity, Is.GreaterThan(0f));
+            for (int i = 0; i < 240; i++) state = FishingRules.Step(reel, state, false, FishingHUD.StepSize);
+            Assert.That(state.BarPosition, Is.EqualTo(0f).Within(.02f), "Gravity brings the bar back down.");
+            for (int i = 0; i < 1200; i++) state = FishingRules.Step(reel, state, true, FishingHUD.StepSize);
+            Assert.That(state.BarPosition, Is.LessThanOrEqualTo(1f - reel.BarSize + 1e-5f), "The bar stops at the top.");
+        }
+
+        [Test]
+        public void Step_KeepingTheFishInTheBarCatchesItAndLosingItLetsItGo()
+        {
+            // A bar covering the whole track never loses the fish: flawless, as fast as possible.
+            FishingReelState flawless = Run(TestReel(.94f), _ => false);
+            Assert.That(flawless.Caught, Is.True);
+            Assert.That(flawless.Flawless, Is.True);
+            Assert.That(flawless.Elapsed, Is.EqualTo(FishingRules.MinCatchTime).Within(.05f));
+            Assert.That(FishingRules.Outcome(flawless), Is.EqualTo(FishingHit.Perfect));
+
+            // A tiny bar resting at the bottom never meets the fish: the meter drains.
+            FishingReelState lost = Run(TestReel(.05f), _ => false);
+            Assert.That(lost.Escaped, Is.True);
+            Assert.That(lost.Flawless, Is.False);
+            Assert.That(lost.Elapsed, Is.EqualTo(FishingRules.StartProgress / FishingRules.EscapeRate).Within(.05f));
+            Assert.That(FishingRules.Outcome(lost), Is.EqualTo(FishingHit.Miss));
+
+            Assert.That(FishingRules.Outcome(new FishingReelState { Progress = 1f, Flawless = false }), Is.EqualTo(FishingHit.Regular));
+            Assert.That(FishingRules.ReelDuration(TestReel(.2f)), Is.EqualTo(.2f + FishingRules.ReelTimeLimit).Within(1e-4f));
+        }
+
+        [Test]
+        public void Step_ChasingTheFishWithTheBarCanLandIt()
+        {
+            FishingReel reel = FishingRules.RollReel(new System.Random(21), FishRarity.Common, 0f, 0f);
+            // A simple player: looks a moment ahead and holds while the bar's (still moving) centre is below the fish.
+            FishingReelState state = Run(reel, s => s.BarPosition + reel.BarSize * .5f + s.BarVelocity * .18f < FishingRules.FishPosition(reel, s.Elapsed + .15f));
+            Assert.That(state.Caught, Is.True, "A common fish can be caught by following it.");
+        }
+
+        [Test]
+        public void SizeRange_StartsCloseToTrueSizeAndOpensWithTheFishSizeUpgrade()
+        {
+            Assert.That(FishingRules.MinRollableSize(0f), Is.EqualTo(FishingRules.BaseMinSizeFactor).Within(1e-4f));
+            Assert.That(FishingRules.MaxRollableSize(0f), Is.EqualTo(FishingRules.BaseMaxSizeFactor).Within(1e-4f));
+            Assert.That(FishingRules.MinRollableSize(1f), Is.EqualTo(FishingRules.MinSizeFactor).Within(1e-4f));
+            Assert.That(FishingRules.MaxRollableSize(1f), Is.EqualTo(FishingRules.MaxSizeFactor).Within(1e-4f));
+            Assert.That(FishingRules.MaxRollableSize(.5f), Is.InRange(FishingRules.BaseMaxSizeFactor, FishingRules.MaxSizeFactor));
+            var random = new System.Random(2);
+            for (int i = 0; i < 2000; i++)
+                Assert.That(FishingRules.RollSize(random, 0f), Is.InRange(FishingRules.BaseMinSizeFactor - 1e-4f, FishingRules.BaseMaxSizeFactor + 1e-4f));
+            var full = Enumerable.Range(0, 4000).Select(_ => FishingRules.RollSize(random, 1f)).ToArray();
+            Assert.That(full.Max(), Is.GreaterThan(2f), "With the full range, huge fish appear.");
+            Assert.That(FishingRules.RollCatch(random, FishSpecies.GlassPerch, FishingHit.Regular, 0f)[0].SizeFactor,
+                Is.InRange(FishingRules.BaseMinSizeFactor - 1e-4f, FishingRules.BaseMaxSizeFactor + 1e-4f));
+        }
+
+        [Test]
+        public void JudgeReel_ChecksTheClaimAgainstTheServerClock()
+        {
+            FishingReel reel = TestReel(.2f, warning: .7f);
+            float earliest = .7f + FishingRules.MinCatchTime;
+            Assert.That(NetworkFishingService.JudgeReel(reel, false, false, 5f, .25f), Is.EqualTo(FishingHit.Miss));
+            Assert.That(NetworkFishingService.JudgeReel(reel, true, true, earliest - 1f, .25f), Is.EqualTo(FishingHit.Miss), "No catch before the meter could have filled.");
+            Assert.That(NetworkFishingService.JudgeReel(reel, true, true, earliest + .1f, .25f), Is.EqualTo(FishingHit.Perfect));
+            Assert.That(NetworkFishingService.JudgeReel(reel, true, true, earliest + 4f, .25f), Is.EqualTo(FishingHit.Regular), "A slow 'flawless' claim is only a catch.");
+            Assert.That(NetworkFishingService.JudgeReel(reel, true, false, earliest + 4f, .25f), Is.EqualTo(FishingHit.Regular));
+            Assert.That(NetworkFishingService.JudgeReel(reel, true, false, FishingRules.ReelDuration(reel) + 5f, .25f), Is.EqualTo(FishingHit.Miss), "Too late.");
         }
 
         [Test]
@@ -193,18 +259,6 @@ namespace TowerOfBabel.Resources.Tests
                 Assert.That(two.All(f => f.Species == FishSpecies.AuroraKoi), Is.True);
                 Assert.That(two[0].SizeFactor, Is.GreaterThanOrEqualTo(two[1].SizeFactor), "The biggest fish comes first.");
             }
-        }
-
-        [Test]
-        public void JudgeAnswer_RejectsClaimsAheadOfTheServerClock()
-        {
-            var check = new FishingSkillCheck { ZoneStart = 180f, RegularWidth = 52f, PerfectWidth = 12f, SweepDuration = 1f, WarningDuration = .5f };
-            // Needle at 185° is .5 + .514 s after the check was sent.
-            Assert.That(NetworkFishingService.JudgeAnswer(check, 185f, 1.1f, .25f), Is.EqualTo(FishingHit.Perfect));
-            Assert.That(NetworkFishingService.JudgeAnswer(check, 185f, .5f, .25f), Is.EqualTo(FishingHit.Miss), "A press cannot come before the needle got there.");
-            Assert.That(NetworkFishingService.JudgeAnswer(check, 220f, 1.4f, .25f), Is.EqualTo(FishingHit.Regular));
-            Assert.That(NetworkFishingService.JudgeAnswer(check, -1f, 2f, .25f), Is.EqualTo(FishingHit.Miss), "Running out is a miss.");
-            Assert.That(NetworkFishingService.JudgeAnswer(check, 10f, 2f, .25f), Is.EqualTo(FishingHit.Miss));
         }
 
         [Test]
@@ -357,12 +411,13 @@ namespace TowerOfBabel.Resources.Tests
                 }
                 var cardGlass = hud.Card.Find("Glass").GetComponent<TowerOfBabel.Interface.AeroGlassGeometry>();
                 Assert.That(cardGlass.CornerRadius, Is.EqualTo(FishingHUD.CardRadius), "Rounded like the interaction popup.");
-                Assert.That(hud.Wheel.Find("Body/Plate").GetComponent<TowerOfBabel.Interface.AeroGlassGeometry>().CornerRadius, Is.EqualTo(FishingHUD.WheelSize * .5f), "A round glass plate.");
-                Assert.That(hud.Wheel.Find("Body/Disc"), Is.Null, "The dark disc is gone.");
+                Assert.That(hud.ReelPanel.Find("Body/Plate"), Is.Not.Null, "The reel sits on a glass plate.");
+                Assert.That(hud.ReelPanel.Find("Body/Track/CatchBar"), Is.Not.Null);
+                Assert.That(hud.ReelPanel.Find("Body/Track/Fish"), Is.Not.Null);
                 Assert.That(hud.CardIcon, Is.SameAs(assets.Icon));
                 foreach (var text in hud.GetComponentsInChildren<TMPro.TMP_Text>(true))
                     Assert.That(text.font, Is.SameAs(assets.Font).Or.SameAs(assets.BoldFont), $"{text.name} uses a Frutiger face.");
-                Assert.That(hud.Wheel.Find("Verdict").GetComponent<TMPro.TMP_Text>().fontSharedMaterial, Is.SameAs(assets.Caption), "The verdict floats like the XP captions.");
+                Assert.That(hud.ReelPanel.Find("Verdict").GetComponent<TMPro.TMP_Text>().fontSharedMaterial, Is.SameAs(assets.Caption), "The verdict floats like the XP captions.");
                 Assert.That(hud.Card.Find("Title").GetComponent<TMPro.TMP_Text>().color, Is.EqualTo(FishingHUD.Ink));
                 Assert.That(hud.Card.Find("Points").GetComponent<TMPro.TMP_Text>().color, Is.EqualTo(FishingHUD.Azure));
             }
@@ -376,9 +431,9 @@ namespace TowerOfBabel.Resources.Tests
             try
             {
                 Assert.That(hud.Built, Is.False);
-                Assert.That(hud.Wheel, Is.Null);
-                Assert.That(hud.BuildStep(), Is.False, "The wheel comes first");
-                Assert.That(hud.Wheel, Is.Not.Null);
+                Assert.That(hud.ReelPanel, Is.Null);
+                Assert.That(hud.BuildStep(), Is.False, "The reel comes first");
+                Assert.That(hud.ReelPanel, Is.Not.Null);
                 Assert.That(hud.Hint, Is.Null);
                 hud.ShowHint(PlayerFishing.WaitingHint);
                 Assert.That(hud.Built, Is.True, "Showing anything finishes the build");
@@ -449,43 +504,47 @@ namespace TowerOfBabel.Resources.Tests
         }
 
         [Test]
-        public void Wheel_RunsThroughItsStatesOnTheEditorClock()
+        public void Reel_RunsThroughItsStatesOnTheEditorClock()
         {
             FishingHUD hud = FishingHUD.Create();
             try
             {
-                var check = new FishingSkillCheck { NeedleStart = 250f, ZoneStart = 150f, RegularWidth = 52f, PerfectWidth = 12f, SweepDuration = .8f, WarningDuration = .2f, ScreenPosition = new Vector2(.5f, .5f) };
-                float answered = -1f;
-                hud.BeginCheck(check, FishingRules.RarityColor(FishRarity.Rare), a => answered = a);
-                Assert.That(hud.State, Is.EqualTo(FishingHUD.WheelState.Warning));
-                Transform needle = hud.Wheel.Find("Body/Needle");
-                Assert.That(needle.gameObject.activeSelf, Is.True, "The needle shows its random start during the warning.");
-                Assert.That(Mathf.DeltaAngle(-needle.localEulerAngles.z, 250f), Is.EqualTo(0f).Within(.01f));
-                foreach (string arc in new[] { "Body/Regular", "Body/Perfect", "Body/Track" })
-                    Assert.That(((RectTransform)hud.Wheel.Find(arc)).sizeDelta, Is.EqualTo(Vector2.one * FishingHUD.WheelSize), $"{arc} lies on the one track.");
-                var stem = needle.Find("Stem").GetComponent<UnityEngine.UI.Image>();
-                Assert.That(stem.type, Is.EqualTo(UnityEngine.UI.Image.Type.Sliced), "A round-capped bar.");
-                Assert.That(stem.sprite.border.y, Is.GreaterThan(0f));
-                Assert.That(needle.Find("Knob"), Is.Not.Null);
+                FishingReel reel = TestReel(.94f);
+                bool? caught = null, flawless = null;
+                hud.BeginReel(reel, FishingRules.RarityColor(FishRarity.Rare), () => false, (c, f) => { caught = c; flawless = f; });
+                Assert.That(hud.State, Is.EqualTo(FishingHUD.ReelPhase.Warning));
+                Assert.That(hud.ReelPanel.gameObject.activeSelf, Is.True);
+                Assert.That(hud.ReelPanel.sizeDelta, Is.EqualTo(FishingHUD.ReelSize));
+                Assert.That(hud.ReelPanel.sizeDelta.y, Is.GreaterThan(hud.ReelPanel.sizeDelta.x), "A vertical bar, not a wheel.");
+                Assert.That(hud.Bar.sizeDelta.y, Is.EqualTo(reel.BarSize * FishingHUD.TrackHeight).Within(.01f), "The catch bar is as tall as the reel says.");
+                Assert.That(hud.FishMarker, Is.Not.Null);
                 hud.SampleEditor(.3f);
-                Assert.That(hud.State, Is.EqualTo(FishingHUD.WheelState.Sweeping));
-                Assert.That(hud.Wheel.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f).Within(.001f));
-                Assert.That(hud.Press(), Is.True);
-                Assert.That(answered, Is.InRange(0f, 360f));
-                hud.ShowVerdict(FishingHit.Perfect);
+                Assert.That(hud.State, Is.EqualTo(FishingHUD.ReelPhase.Reeling));
+                Assert.That(hud.ReelPanel.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f).Within(.001f));
+                hud.SampleEditor(FishingRules.MinCatchTime + .2f);
+                Assert.That(caught, Is.True);
+                Assert.That(flawless, Is.True);
+                Assert.That(hud.State, Is.EqualTo(FishingHUD.ReelPhase.Answered));
                 Assert.That(hud.VerdictText, Is.EqualTo("PERFECT!"));
-                Assert.That(hud.Wheel.Find("Verdict").GetComponent<TMPro.TMP_Text>().color, Is.EqualTo(FishingHUD.Meadow), "The XP level-up green, not gold.");
+                Assert.That(hud.ReelPanel.Find("Verdict").GetComponent<TMPro.TMP_Text>().color, Is.EqualTo(FishingHUD.Meadow), "The XP level-up green, not gold.");
                 hud.SampleEditor(2.2f);
-                Assert.That(hud.State, Is.EqualTo(FishingHUD.WheelState.Hidden));
-                Assert.That(hud.Wheel.gameObject.activeSelf, Is.False);
+                Assert.That(hud.State, Is.EqualTo(FishingHUD.ReelPhase.Hidden));
+                Assert.That(hud.ReelPanel.gameObject.activeSelf, Is.False);
 
-                answered = -1f;
-                hud.BeginCheck(check, Color.white, a => answered = a);
-                hud.SampleEditor(check.WarningDuration + check.SweepDuration * 1.9f);
-                Assert.That(hud.State, Is.EqualTo(FishingHUD.WheelState.Sweeping), "Still going round on the second turn.");
-                hud.SampleEditor(check.SweepDuration * .2f);
-                Assert.That(float.IsNaN(answered), Is.True, "After two turns it runs out.");
-                Assert.That(hud.VerdictText, Is.EqualTo("MISSED"));
+                caught = null;
+                hud.BeginReel(TestReel(.05f), Color.white, () => false, (c, f) => caught = c);
+                hud.SampleEditor(.3f);
+                Assert.That(hud.State, Is.EqualTo(FishingHUD.ReelPhase.Reeling));
+                Assert.That(hud.Simulation.Progress, Is.LessThan(FishingRules.StartProgress), "Losing the fish drains the meter.");
+                hud.SampleEditor(FishingRules.StartProgress / FishingRules.EscapeRate + .2f);
+                Assert.That(caught, Is.False, "An empty meter lets the fish go.");
+                Assert.That(hud.VerdictText, Is.EqualTo("GOT AWAY"));
+
+                caught = null;
+                hud.BeginReel(TestReel(.2f), Color.white, () => true, (c, f) => caught = c);
+                Assert.That(hud.Abandon(), Is.True);
+                Assert.That(caught, Is.False, "Abandoning reports an escape.");
+                Assert.That(hud.Abandon(), Is.False);
             }
             finally { Object.DestroyImmediate(hud.gameObject); }
         }
@@ -600,7 +659,7 @@ namespace TowerOfBabel.Resources.Tests
         }
 
         [Test]
-        public void UpgradeTree_FishingBoardHasLuckBiteSpeedAndPerfectArc()
+        public void UpgradeTree_FishingBoardHasSizeRarityVelocityAndBar()
         {
             var config = AssetDatabase.LoadAssetAtPath<UpgradeTreeConfig>(ConfigPath);
             var fish = config.GetUpgrades(UpgradeJob.Fish);
@@ -610,11 +669,11 @@ namespace TowerOfBabel.Resources.Tests
             Assert.That(config.GetGridUpgrade(UpgradeJob.Fish, 3, 3), Is.Not.Null);
             Assert.That(config.GetLevelFiftyUpgrade(UpgradeJob.Fish), Is.Not.Null);
             Assert.That(fish.Select(u => u.EffectType).Distinct(), Is.EquivalentTo(new[]
-                { UpgradeEffectType.FishRarity, UpgradeEffectType.FishBiteSpeed, UpgradeEffectType.FishPerfectZone }));
+                { UpgradeEffectType.FishSize, UpgradeEffectType.FishRarity, UpgradeEffectType.FishVelocity, UpgradeEffectType.FishBarSize }));
             Assert.That(fish.All(u => u.Value > 0f), Is.True);
             Assert.That(fish.Where(u => u.DisplayName.Contains(",")).Select(u => u.Id), Is.Empty, "Labels never use the machine's decimal comma.");
             foreach (UpgradeJob other in new[] { UpgradeJob.Gather, UpgradeJob.Process, UpgradeJob.Build })
-                Assert.That(config.GetUpgrades(other).Any(u => u.EffectType >= UpgradeEffectType.FishRarity), Is.False, other.ToString());
+                Assert.That(config.GetUpgrades(other).Any(u => u.EffectType is UpgradeEffectType.FishRarity or UpgradeEffectType.FishSize or UpgradeEffectType.FishVelocity or UpgradeEffectType.FishBarSize), Is.False, other.ToString());
             Assert.That(PlayerUpgradeProgress.AllJobs, Does.Contain(UpgradeJob.Fish));
             Assert.That(new PlayerUpgradeProgress().Get(UpgradeJob.Fish), Is.Not.Null);
         }

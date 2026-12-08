@@ -7,9 +7,9 @@ using UnityEngine.UI;
 namespace TowerOfBabel.Fishing
 {
     /// <summary>
-    /// The local player's fishing screen: the "waiting for a bite" hint, the skill-check wheel (a ring placed somewhere
-    /// on screen with a regular arc and a smaller perfect arc at its leading edge, swept by a needle) and the catch
-    /// card. Built at runtime, but from the shared Frutiger Aero kit: the FrostedGlass and PearlGlass materials with
+    /// The local player's fishing screen: the "waiting for a bite" hint, the reel (a vertical glass track where the
+    /// fish darts up and down while the player holds E to lift the green catch bar over it, with the catch meter
+    /// beside it) and the catch card. Built at runtime, but from the shared Frutiger Aero kit: the FrostedGlass and PearlGlass materials with
     /// <see cref="AeroGlassGeometry"/>, the Frutiger faces, the interface's Ink/Azure text colours, the floating
     /// caption material, the small Fishing icon and the panel reveal/float timings, so it matches the interaction
     /// popup, the XP bar and the menus. The cast prompt itself is the shared interaction popup
@@ -17,26 +17,28 @@ namespace TowerOfBabel.Fishing
     /// </summary>
     public sealed class FishingHUD : MonoBehaviour
     {
-        public enum WheelState { Hidden, Warning, Sweeping, Answered, Closing }
+        public enum ReelPhase { Hidden, Warning, Reeling, Answered, Closing }
         public enum HintTone { Normal, Warning }
 
-        public const float WheelSize = 240f;
+        /// <summary>The reel panel and its track, in reference-resolution units.</summary>
+        public static readonly Vector2 ReelSize = new(132f, 440f);
+        public const float TrackHeight = 360f, TrackWidth = 52f, MeterWidth = 14f;
         /// <summary>Seconds the catch card stays up.</summary>
         public const float CardLife = 8f;
         /// <summary>The catch card: a compact glass plate hanging from the top centre of the screen.</summary>
         public static readonly Vector2 CardSize = new(430f, 140f);
-        public const float CardTop = -28f;
+        public const float CardTop = -150f;
         /// <summary>Corner radius of the card, as on the 560 x 140 interaction popup.</summary>
         public const float CardRadius = 22f;
         public const float HintHeight = 46f;
         /// <summary>The hint hangs from the top centre like the catch card, out of the way of the player and the line.</summary>
-        public const float HintTop = -28f;
+        public const float HintTop = -150f;
 
         // The interface's own palette (InteractionUI prefab and SettingsMenuUI).
         public static readonly Color Ink = new(.035f, .22f, .34f, 1f);
         public static readonly Color Soft = new(.14f, .37f, .47f, 1f);
         public static readonly Color Azure = new(.06f, .58f, .91f, 1f);
-        /// <summary>The XP bar's level-up caption green: the perfect arc and the PERFECT verdict.</summary>
+        /// <summary>The XP bar's level-up caption green: the catch bar and the PERFECT verdict.</summary>
         public static readonly Color Meadow = new(.81f, 1f, .62f, 1f);
         public static readonly Color MeadowArc = new(.36f, .86f, .42f, 1f);
         /// <summary>Soft coral for a miss over the world, and its darker ink on glass.</summary>
@@ -44,29 +46,36 @@ namespace TowerOfBabel.Fishing
         public static readonly Color CoralInk = new(.72f, .27f, .22f, 1f);
         private static readonly Color Track = new(.80f, .93f, 1f, .95f);
 
-        private static Sprite ringSprite, bandSprite, glowSprite, cardSprite, capsuleSprite, discSprite;
+        private static Sprite glowSprite, cardSprite, capsuleSprite, discSprite;
 
-        private RectTransform canvasRect, wheel, wheelBody, needle, card, hint, orb;
-        private Image track, regular, perfect, glow, flash, cardIcon, hintBack;
+        private RectTransform canvasRect, reelRect, reelBody, bar, fish, card, hint, orb;
+        private Image track, barImage, meterFill, fishImage, glow, flash, cardIcon, hintBack;
         private TextMeshProUGUI centre, verdict, hintText, cardTitle, cardDetail, cardPoints, cardTotals, cardBadge;
-        private CanvasGroup wheelGroup, cardGroup, hintGroup;
+        private CanvasGroup reelGroup, cardGroup, hintGroup;
         private AudioSource audioSource;
         private TMP_FontAsset font, boldFont;
         private Material glassMaterial, pearlMaterial, captionMaterial;
         private Sprite fishIcon;
-        private FishingSkillCheck check;
-        private float checkStartedAt, stateAt, cardAt, hintAt, shake, answeredAngle;
-        private int lastTick = -1;
+        private FishingReel reel;
+        private FishingReelState sim;
+        private float reelStartedAt, stateAt, cardAt, hintAt, shake, lastStepAt;
+        private bool wasInside;
         private Color tint = Color.white;
-        private Action<float> answer;
+        private Func<bool> holding;
+        private Action<bool, bool> answer;
 
-        public WheelState State { get; private set; }
+        public ReelPhase State { get; private set; }
         public bool CardVisible => card != null && card.gameObject.activeSelf;
         public bool HintVisible => hint != null && hint.gameObject.activeSelf;
-        public FishingSkillCheck Check => check;
+        public FishingReel Reel => reel;
+        /// <summary>The reel as the client simulates it: bar, meter and whether the fish ever slipped.</summary>
+        public FishingReelState Simulation => sim;
+        public float FishPositionNow => FishingRules.FishPosition(reel, sim.Elapsed);
         public RectTransform Card => card;
         public RectTransform Hint => hint;
-        public RectTransform Wheel => wheel;
+        public RectTransform ReelPanel => reelRect;
+        public RectTransform Bar => bar;
+        public RectTransform FishMarker => fish;
         public string VerdictText => verdict != null ? verdict.text : string.Empty;
         public string HintText => hintText != null ? hintText.text : string.Empty;
         public Color HintColor => hintText != null ? hintText.color : Color.clear;
@@ -77,7 +86,7 @@ namespace TowerOfBabel.Fishing
 
         /// <summary>
         /// Creates the HUD. With <paramref name="deferBuild"/> only the canvas exists until <see cref="BuildStep"/> has
-        /// built the wheel, the hint and the card one per call (prewarming over frames); anything shown earlier finishes
+        /// built the reel, the hint and the card one per call (prewarming over frames); anything shown earlier finishes
         /// the build at once.
         /// </summary>
         public static FishingHUD Create(TMP_FontAsset regularFont = null, TMP_FontAsset bold = null, bool deferBuild = false)
@@ -112,12 +121,12 @@ namespace TowerOfBabel.Fishing
         private int built;
         public bool Built => built >= 3;
 
-        /// <summary>Builds the next part (wheel, hint, card); true once everything is built.</summary>
+        /// <summary>Builds the next part (reel, hint, card); true once everything is built.</summary>
         public bool BuildStep()
         {
             switch (built)
             {
-                case 0: BuildWheel(); break;
+                case 0: BuildReel(); break;
                 case 1: BuildHint(); break;
                 case 2: BuildCard(); break;
             }
@@ -130,43 +139,64 @@ namespace TowerOfBabel.Fishing
             while (!BuildStep()) { }
         }
 
-        private void BuildWheel()
+        private void BuildReel()
         {
-            wheel = Rect("SkillCheck", canvasRect, new Vector2(WheelSize, WheelSize));
-            wheelGroup = wheel.gameObject.AddComponent<CanvasGroup>();
-            wheelGroup.blocksRaycasts = wheelGroup.interactable = false;
-            wheelBody = Rect("Body", wheel, new Vector2(WheelSize, WheelSize));
-            glow = NewImage("Glow", wheelBody, GlowSprite, new Color(1f, 1f, 1f, .3f), WheelSize * 1.4f);
-            // A round FrostedGlass plate, like every other panel, instead of a dark disc.
-            Glass("Plate", wheelBody, glassMaterial, WheelSize * .5f, new Vector2(WheelSize, WheelSize));
-            track = NewImage("Track", wheelBody, RingSprite, Track, WheelSize);
-            regular = NewImage("Regular", wheelBody, BandSprite, Azure, WheelSize);
-            Radial(regular);
-            // Both arcs lie exactly on the track: the perfect one over the regular one's leading edge.
-            perfect = NewImage("Perfect", wheelBody, BandSprite, MeadowArc, WheelSize);
-            Radial(perfect);
-            needle = Rect("Needle", wheelBody, new Vector2(WheelSize, WheelSize));
-            // A rounded capsule from the key orb out across the track, with a round knob where it crosses the arcs.
-            Image stem = NewImage("Stem", needle, CapsuleSprite, Ink, 0f);
-            stem.type = Image.Type.Sliced;
-            stem.pixelsPerUnitMultiplier = 32f / NeedleWidth; // caps exactly as round as the bar is wide
-            stem.rectTransform.sizeDelta = new Vector2(NeedleWidth, NeedleReach - 30f);
-            stem.rectTransform.anchoredPosition = new Vector2(0f, 30f + (NeedleReach - 30f) * .5f);
-            Image knob = NewImage("Knob", needle, DiscSprite, Ink, 16f);
-            knob.rectTransform.anchoredPosition = new Vector2(0f, WheelSize * TrackMiddle);
-            Image shine = NewImage("Shine", knob.rectTransform, DiscSprite, new Color(1f, 1f, 1f, .75f), 6f);
-            shine.rectTransform.anchoredPosition = new Vector2(-2f, 2f);
-            // The key sits on a pearl orb, like the action well of the interaction popup.
-            orb = Glass("KeyOrb", wheelBody, pearlMaterial, 41f, new Vector2(82f, 82f)).rectTransform;
-            centre = Text("Key", wheelBody, 42, true, Ink);
-            centre.rectTransform.sizeDelta = new Vector2(82f, 82f);
-            verdict = Text("Verdict", wheel, 40, true, Color.white);
+            reelRect = Rect("Reel", canvasRect, ReelSize);
+            reelGroup = reelRect.gameObject.AddComponent<CanvasGroup>();
+            reelGroup.blocksRaycasts = reelGroup.interactable = false;
+            reelBody = Rect("Body", reelRect, ReelSize);
+            glow = NewImage("Glow", reelBody, GlowSprite, new Color(1f, 1f, 1f, .3f), ReelSize.y * 1.1f);
+            glow.rectTransform.sizeDelta = new Vector2(ReelSize.x * 2.2f, ReelSize.y * 1.25f);
+            // A tall FrostedGlass plate like every other panel.
+            Glass("Plate", reelBody, glassMaterial, 30f, ReelSize);
+            // The water track the fish swims in.
+            track = NewImage("Track", reelBody, CapsuleSprite, Track, 0f);
+            track.type = Image.Type.Sliced;
+            track.pixelsPerUnitMultiplier = 32f / TrackWidth;
+            track.rectTransform.sizeDelta = new Vector2(TrackWidth, TrackHeight);
+            track.rectTransform.anchoredPosition = new Vector2(TrackX, TrackY);
+            // The green catch bar the player lifts.
+            barImage = NewImage("CatchBar", track.rectTransform, CapsuleSprite, new Color(MeadowArc.r, MeadowArc.g, MeadowArc.b, .9f), 0f);
+            barImage.type = Image.Type.Sliced;
+            barImage.pixelsPerUnitMultiplier = 32f / (TrackWidth - 8f);
+            bar = barImage.rectTransform;
+            bar.anchorMin = bar.anchorMax = new Vector2(.5f, 0f);
+            bar.pivot = new Vector2(.5f, 0f);
+            // The fish: the Fishing icon tinted by its rarity.
+            fishImage = NewImage("Fish", track.rectTransform, fishIcon != null ? fishIcon : DiscSprite, Color.white, 40f);
+            fishImage.preserveAspect = true;
+            fish = fishImage.rectTransform;
+            fish.anchorMin = fish.anchorMax = new Vector2(.5f, 0f);
+            // The catch meter beside the track.
+            Image meterBack = NewImage("Meter", reelBody, CapsuleSprite, new Color(Track.r, Track.g, Track.b, .7f), 0f);
+            meterBack.type = Image.Type.Sliced;
+            meterBack.pixelsPerUnitMultiplier = 32f / MeterWidth;
+            meterBack.rectTransform.sizeDelta = new Vector2(MeterWidth, TrackHeight);
+            meterBack.rectTransform.anchoredPosition = new Vector2(TrackX + TrackWidth * .5f + 22f, TrackY);
+            meterFill = NewImage("Fill", meterBack.rectTransform, DiscSprite, Azure, 0f);
+            meterFill.sprite = null;
+            meterFill.type = Image.Type.Filled;
+            meterFill.fillMethod = Image.FillMethod.Vertical;
+            meterFill.fillOrigin = (int)Image.OriginVertical.Bottom;
+            Stretch(meterFill.rectTransform);
+            meterFill.rectTransform.offsetMin = new Vector2(3f, 3f);
+            meterFill.rectTransform.offsetMax = new Vector2(-3f, -3f);
+            // The key sits on a pearl orb under the track, like the action well of the interaction popup.
+            orb = Glass("KeyOrb", reelBody, pearlMaterial, 26f, new Vector2(52f, 52f)).rectTransform;
+            orb.anchoredPosition = new Vector2(0f, -ReelSize.y * .5f + 34f);
+            centre = Text("Key", reelBody, 28, true, Ink);
+            centre.rectTransform.sizeDelta = new Vector2(52f, 52f);
+            centre.rectTransform.anchoredPosition = orb.anchoredPosition;
+            verdict = Text("Verdict", reelRect, 40, true, Color.white);
             if (captionMaterial != null) verdict.fontSharedMaterial = captionMaterial;
-            verdict.rectTransform.anchoredPosition = new Vector2(0f, -WheelSize * .72f);
+            verdict.rectTransform.anchoredPosition = new Vector2(0f, -ReelSize.y * .5f - 40f);
             verdict.rectTransform.sizeDelta = new Vector2(520f, 70f);
-            flash = NewImage("Flash", wheelBody, GlowSprite, new Color(1f, 1f, 1f, 0f), WheelSize * 1.7f);
-            wheel.gameObject.SetActive(false);
+            flash = NewImage("Flash", reelBody, GlowSprite, new Color(1f, 1f, 1f, 0f), ReelSize.y * 1.2f);
+            reelRect.gameObject.SetActive(false);
         }
+
+        // Track sits left of centre so the meter fits beside it, and above the key orb.
+        private const float TrackX = -12f, TrackY = 26f;
 
         private void BuildHint()
         {
@@ -248,52 +278,49 @@ namespace TowerOfBabel.Fishing
             if (hint != null) hint.gameObject.SetActive(false);
         }
 
-        // ------------------------------------------------------------------ skill check
+        // ------------------------------------------------------------------ the reel
 
-        /// <summary>Shows the wheel; <paramref name="onAnswer"/> gets the needle's travel at the press (NaN if it ran out).</summary>
-        public void BeginCheck(FishingSkillCheck skillCheck, Color rarityTint, Action<float> onAnswer)
+        /// <summary>
+        /// Shows the reel. While it runs <paramref name="isHolding"/> is read every frame (E or the left mouse button
+        /// held lifts the bar); <paramref name="onFinished"/> gets (caught, flawless) once the meter fills or empties.
+        /// </summary>
+        public void BeginReel(FishingReel fishingReel, Color rarityTint, Func<bool> isHolding, Action<bool, bool> onFinished)
         {
             EnsureBuilt();
-            check = skillCheck;
-            answer = onAnswer;
+            reel = fishingReel;
+            sim = FishingReelState.Start;
+            holding = isHolding;
+            answer = onFinished;
             tint = rarityTint;
-            checkStartedAt = Now;
-            lastTick = -1;
+            reelStartedAt = Now;
             HideHint();
             Vector2 size = canvasRect.rect.size;
-            wheel.anchorMin = wheel.anchorMax = Vector2.zero;
-            wheel.anchoredPosition = new Vector2(skillCheck.ScreenPosition.x * size.x, skillCheck.ScreenPosition.y * size.y);
-            regular.fillAmount = skillCheck.RegularWidth / 360f;
-            regular.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -skillCheck.ZoneStart);
-            // Azure arc, nudged toward the fish's rarity so a rare bite reads differently.
-            regular.color = Color.Lerp(Azure, rarityTint, .25f);
-            perfect.fillAmount = skillCheck.PerfectWidth / 360f;
-            perfect.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -skillCheck.ZoneStart);
+            reelRect.anchorMin = reelRect.anchorMax = Vector2.zero;
+            reelRect.anchoredPosition = new Vector2(fishingReel.ScreenPosition.x * size.x, fishingReel.ScreenPosition.y * size.y);
+            bar.sizeDelta = new Vector2(TrackWidth - 8f, Mathf.Max(18f, fishingReel.BarSize * TrackHeight));
+            fishImage.color = Color.Lerp(Color.white, rarityTint, .55f);
             glow.color = new Color(rarityTint.r, rarityTint.g, rarityTint.b, .3f);
-            // The needle waits at its (random) start through the warning, so the player can read the gap.
-            needle.localRotation = Quaternion.Euler(0f, 0f, -skillCheck.NeedleStart);
-            needle.gameObject.SetActive(true);
             centre.text = "!";
             centre.color = Azure;
             verdict.text = string.Empty;
             verdict.rectTransform.localScale = Vector3.one;
             flash.color = new Color(1f, 1f, 1f, 0f);
-            wheel.gameObject.SetActive(true);
-            SetState(WheelState.Warning);
+            wasInside = true;
+            PlaceMarkers();
+            reelRect.gameObject.SetActive(true);
+            SetState(ReelPhase.Warning);
             shake = 1f;
             Sound(FishingSound.Bite, .55f, 1.2f);
         }
 
-        /// <summary>The press: freezes the needle where it is and reports its angle.</summary>
-        public bool Press()
+        /// <summary>Gives up the reel at once (the line snapped): reports an escape.</summary>
+        public bool Abandon()
         {
-            if (State is not (WheelState.Warning or WheelState.Sweeping)) return false;
-            float angle = State == WheelState.Warning ? 0f : NeedleAngleNow();
-            Answer(angle);
+            if (State is not (ReelPhase.Warning or ReelPhase.Reeling)) return false;
+            sim.Progress = 0f;
+            Finish();
             return true;
         }
-
-        public float NeedleAngleNow() => FishingRules.NeedleAngle(check, Now - checkStartedAt - check.WarningDuration);
 
         // Outside Play Mode the review tools drive the HUD with their own clock (see SampleEditor).
         private float editorClock = 1000f;
@@ -312,26 +339,34 @@ namespace TowerOfBabel.Fishing
             }
         }
 
-        private void Answer(float angle)
+        private void Finish()
         {
-            answeredAngle = angle;
-            FishingHit predicted = float.IsNaN(angle) ? FishingHit.Miss : FishingRules.Evaluate(check, angle);
-            ShowVerdict(predicted, provisional: true);
-            SetState(WheelState.Answered);
-            Action<float> callback = answer;
+            bool caught = sim.Caught;
+            ShowVerdict(FishingRules.Outcome(sim), provisional: true);
+            SetState(ReelPhase.Answered);
+            Action<bool, bool> callback = answer;
             answer = null;
-            callback?.Invoke(angle);
+            holding = null;
+            callback?.Invoke(caught, sim.Flawless);
         }
 
-        /// <summary>Shows the server's verdict (it can differ from the local guess) and closes the wheel shortly.</summary>
+        private void PlaceMarkers()
+        {
+            bar.anchoredPosition = new Vector2(0f, sim.BarPosition * TrackHeight);
+            fish.anchoredPosition = new Vector2(0f, FishingRules.FishPosition(reel, sim.Elapsed) * TrackHeight);
+            meterFill.fillAmount = sim.Progress;
+            meterFill.color = Color.Lerp(CoralInk, Color.Lerp(Azure, MeadowArc, sim.Progress), Mathf.Clamp01(sim.Progress * 3f));
+        }
+
+        /// <summary>Shows the server's verdict (it can differ from the local guess) and closes the reel shortly.</summary>
         public void ShowVerdict(FishingHit hit, bool provisional = false)
         {
             EnsureBuilt();
             (string text, Color caption, Color onGlass) = hit switch
             {
                 FishingHit.Perfect => ("PERFECT!", Meadow, new Color(.16f, .55f, .2f)),
-                FishingHit.Regular => ("GOOD!", Color.white, Azure),
-                _ => ("MISSED", Coral, CoralInk)
+                FishingHit.Regular => ("CAUGHT!", Color.white, Azure),
+                _ => ("GOT AWAY", Coral, CoralInk)
             };
             verdict.text = text;
             verdict.color = caption;
@@ -344,13 +379,13 @@ namespace TowerOfBabel.Fishing
             Sound(hit switch { FishingHit.Perfect => FishingSound.Perfect, FishingHit.Regular => FishingSound.Good, _ => FishingSound.Miss }, .8f);
         }
 
-        public void CloseWheel()
+        public void CloseReel()
         {
-            if (State == WheelState.Hidden || State == WheelState.Closing) return;
-            SetState(WheelState.Closing);
+            if (State == ReelPhase.Hidden || State == ReelPhase.Closing) return;
+            SetState(ReelPhase.Closing);
         }
 
-        private void SetState(WheelState state)
+        private void SetState(ReelPhase state)
         {
             State = state;
             stateAt = Now;
@@ -367,7 +402,7 @@ namespace TowerOfBabel.Fishing
                 cardBadge.text = "THE LINE WENT SLACK";
                 cardBadge.color = CoralInk;
                 cardTitle.text = "It got away...";
-                cardDetail.text = "Press E as the needle crosses the arc";
+                cardDetail.text = "Hold E to keep the green bar on the fish";
                 cardPoints.text = string.Empty;
                 cardIcon.color = new Color(1f, 1f, 1f, .4f);
             }
@@ -420,7 +455,7 @@ namespace TowerOfBabel.Fishing
         private void Tick(float now)
         {
             UpdateHint(now);
-            UpdateWheel(now);
+            UpdateReel(now);
             UpdateCard(now);
         }
 
@@ -440,71 +475,81 @@ namespace TowerOfBabel.Fishing
             Reveal(hint, hintGroup, new Vector2(0f, HintTop), now - hintAt, 1f);
         }
 
-        private void UpdateWheel(float now)
+        private void UpdateReel(float now)
         {
-            if (wheel == null || State == WheelState.Hidden) return;
+            if (reelRect == null || State == ReelPhase.Hidden) return;
             float inState = now - stateAt;
             // A short damped sway, not a random jitter: outlines stay steady.
             shake = Mathf.MoveTowards(shake, 0f, Delta * 3f);
-            wheelBody.anchoredPosition = new Vector2(Mathf.Sin(now * 38f) * shake * shake * 7f, 0f);
+            reelBody.anchoredPosition = new Vector2(Mathf.Sin(now * 38f) * shake * shake * 7f, 0f);
             float flashAlpha = Mathf.MoveTowards(flash.color.a, 0f, Delta * 2f);
             flash.color = new Color(flash.color.r, flash.color.g, flash.color.b, flashAlpha);
             switch (State)
             {
-                case WheelState.Warning:
+                case ReelPhase.Warning:
                 {
-                    // Reveal like a panel, the "!" breathing on its orb, then the needle starts.
+                    // Reveal like a panel, the "!" breathing on its orb, then the fish starts moving.
                     float eased = 1f - Mathf.Pow(1f - Mathf.Clamp01(inState / .24f), 3f);
-                    wheelBody.localScale = Vector3.one * Mathf.Lerp(.9f, 1f, eased);
-                    wheelGroup.alpha = eased;
+                    reelBody.localScale = Vector3.one * Mathf.Lerp(.9f, 1f, eased);
+                    reelGroup.alpha = eased;
                     float pulse = 1f + .12f * Mathf.Abs(Mathf.Sin(inState * 12f));
                     centre.rectTransform.localScale = orb.localScale = Vector3.one * pulse;
-                    if (now - checkStartedAt >= check.WarningDuration)
+                    if (now - reelStartedAt >= reel.WarningDuration)
                     {
                         centre.text = "E";
                         centre.color = Ink;
                         centre.rectTransform.localScale = orb.localScale = Vector3.one;
-                        SetState(WheelState.Sweeping);
+                        lastStepAt = now;
+                        SetState(ReelPhase.Reeling);
                     }
                     break;
                 }
-                case WheelState.Sweeping:
+                case ReelPhase.Reeling:
                 {
-                    wheelGroup.alpha = 1f;
-                    float angle = NeedleAngleNow();
-                    needle.localRotation = Quaternion.Euler(0f, 0f, -FishingRules.WheelAngle(check, Mathf.Min(angle, FishingRules.MaxTravel)));
-                    int tick = Mathf.FloorToInt(angle / 45f);
-                    if (tick != lastTick && tick < 8 * FishingRules.Spins) { lastTick = tick; Sound(FishingSound.Tick, .35f, 1f + tick * .03f); }
-                    bool inZone = FishingRules.Evaluate(check, angle) != FishingHit.Miss;
-                    float swell = inZone ? 1.03f : 1f;
-                    wheelBody.localScale = Vector3.one * Mathf.Lerp(wheelBody.localScale.x, swell, .3f);
-                    glow.color = new Color(tint.r, tint.g, tint.b, inZone ? .6f : .3f);
-                    if (angle >= FishingRules.MaxTravel) Answer(float.NaN);
+                    reelGroup.alpha = 1f;
+                    bool held = holding != null && holding();
+                    // Fixed sub-steps keep the simulation the same at any frame rate.
+                    float elapsed = Mathf.Min(now - lastStepAt, .25f);
+                    lastStepAt = now;
+                    for (float left = elapsed; left > 1e-5f && !sim.Finished; left -= StepSize)
+                        sim = FishingRules.Step(reel, sim, held, Mathf.Min(StepSize, left));
+                    PlaceMarkers();
+                    bool inside = FishingRules.FishInBar(reel, sim.BarPosition, FishingRules.FishPosition(reel, sim.Elapsed));
+                    if (inside != wasInside) Sound(inside ? FishingSound.Tick : FishingSound.Miss, inside ? .3f : .12f, inside ? 1.2f : .8f);
+                    wasInside = inside;
+                    barImage.color = inside ? new Color(MeadowArc.r, MeadowArc.g, MeadowArc.b, .95f) : new Color(MeadowArc.r, MeadowArc.g, MeadowArc.b, .55f);
+                    float swell = inside ? 1.02f : 1f;
+                    reelBody.localScale = Vector3.one * Mathf.Lerp(reelBody.localScale.x, swell, .3f);
+                    glow.color = new Color(tint.r, tint.g, tint.b, inside ? .55f : .25f);
+                    centre.rectTransform.localScale = orb.localScale = Vector3.one * (held ? .92f : 1f);
+                    if (sim.Finished) Finish();
                     break;
                 }
-                case WheelState.Answered:
+                case ReelPhase.Answered:
                 {
-                    if (!float.IsNaN(answeredAngle)) needle.localRotation = Quaternion.Euler(0f, 0f, -FishingRules.WheelAngle(check, answeredAngle));
                     // A soft press/release ripple on the orb, like the interface's click feedback.
                     float ripple = 1f + .12f * Mathf.Exp(-inState * 7f) * Mathf.Cos(inState * 22f);
                     orb.localScale = centre.rectTransform.localScale = Vector3.one * ripple;
-                    wheelBody.localScale = Vector3.one * Mathf.Lerp(wheelBody.localScale.x, 1f, .3f);
+                    reelBody.localScale = Vector3.one * Mathf.Lerp(reelBody.localScale.x, 1f, .3f);
                     float rise = 1f - Mathf.Pow(1f - Mathf.Clamp01(inState / .24f), 3f);
                     verdict.alpha = rise;
-                    verdict.rectTransform.anchoredPosition = new Vector2(0f, -WheelSize * .72f + 12f * rise);
-                    if (inState > 1.6f) CloseWheel();
+                    verdict.rectTransform.anchoredPosition = new Vector2(0f, -ReelSize.y * .5f - 40f + 12f * rise);
+                    if (inState > 1.6f) CloseReel();
                     break;
                 }
-                case WheelState.Closing:
+                case ReelPhase.Closing:
                 {
                     float t = Mathf.Clamp01(inState / .14f);
-                    wheelGroup.alpha = 1f - t;
-                    wheelBody.localScale = Vector3.one * Mathf.Lerp(1f, .985f, t);
-                    if (t >= 1f) { wheel.gameObject.SetActive(false); State = WheelState.Hidden; }
+                    reelGroup.alpha = 1f - t;
+                    reelBody.localScale = Vector3.one * Mathf.Lerp(1f, .985f, t);
+                    if (t >= 1f) { reelRect.gameObject.SetActive(false); State = ReelPhase.Hidden; }
                     break;
                 }
             }
         }
+
+        /// <summary>Simulation step of the reel (seconds).</summary>
+        public const float StepSize = 1f / 120f;
 
         private void UpdateCard(float now)
         {
@@ -518,9 +563,10 @@ namespace TowerOfBabel.Fishing
         public void HideAll()
         {
             HideHint();
-            if (wheel != null) wheel.gameObject.SetActive(false);
-            State = WheelState.Hidden;
+            if (reelRect != null) reelRect.gameObject.SetActive(false);
+            State = ReelPhase.Hidden;
             answer = null;
+            holding = null;
         }
 
         private void Sound(FishingSound sound, float volume, float pitch = 1f)
@@ -576,14 +622,6 @@ namespace TowerOfBabel.Fishing
             return image;
         }
 
-        private static void Radial(Image image)
-        {
-            image.type = Image.Type.Filled;
-            image.fillMethod = Image.FillMethod.Radial360;
-            image.fillOrigin = (int)Image.Origin360.Top;
-            image.fillClockwise = true;
-        }
-
         private TextMeshProUGUI Text(string name, Transform parent, float size, bool bold, Color color)
         {
             RectTransform rect = Rect(name, parent, new Vector2(200f, 60f));
@@ -615,27 +653,18 @@ namespace TowerOfBabel.Fishing
 
         // ------------------------------------------------------------------ procedural sprites
 
-        /// <summary>Bakes the wheel sprites one per step (a few ms each), for prewarming over frames.</summary>
+        /// <summary>Bakes the reel sprites one per step (a few ms each), for prewarming over frames.</summary>
         public static System.Collections.Generic.IEnumerable<Sprite> PrewarmSprites()
         {
-            yield return RingSprite;
-            yield return BandSprite;
             yield return GlowSprite;
             yield return DiscSprite;
             yield return CapsuleSprite;
             yield return CardSprite;
         }
 
-        // The track and both arcs share one band inside the round glass plate's rim (radius .5 of the wheel).
-        public const float TrackInner = .385f, TrackOuter = .445f, TrackMiddle = (TrackInner + TrackOuter) * .5f;
-        private const float NeedleWidth = 8f;
-        /// <summary>How far (UI units) the needle reaches from the centre: just past the track's outer edge.</summary>
-        private const float NeedleReach = WheelSize * (TrackOuter + .01f);
-        private static Sprite RingSprite => ringSprite ??= Bake("FishingRing", 256, (r, _) => Band(r, TrackInner, TrackOuter) * .55f + Band(r, TrackOuter - .01f, TrackOuter) * .45f);
-        private static Sprite BandSprite => bandSprite ??= Bake("FishingBand", 256, (r, _) => Band(r, TrackInner, TrackOuter) * (.82f + .18f * Mathf.Clamp01((r - TrackInner) / (TrackOuter - TrackInner))));
         private static Sprite DiscSprite => discSprite ??= Bake("FishingDisc", 64, (r, _) => Band(r, -1f, .48f));
 
-        /// <summary>A round-ended bar, nine-sliced so the needle keeps round caps at any length.</summary>
+        /// <summary>A round-ended bar, nine-sliced so the track, the catch bar and the meter keep round caps at any length.</summary>
         private static Sprite CapsuleSprite
         {
             get

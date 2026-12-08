@@ -1,7 +1,8 @@
 # Fishing
 
-Cast into any lake, wait for a bite, then hit a skill check to land the fish. Every catch gets a random size, which,
-together with its rarity, decides how many points (Fishing experience) it is worth. The catch is shown in the
+Cast into any lake, wait for a bite, then reel the fish in by keeping it inside a catch bar on a vertical track.
+Every catch gets a random size, which, together with its rarity, decides how many points it is worth. The points are
+Fishing experience and also **fish** in the inventory, the material that stocks the fish tanks. The catch is shown in the
 player's hands so everyone nearby can see it.
 
 ## How it plays
@@ -13,12 +14,16 @@ player's hands so everyone nearby can see it.
    spot, splashes and floats. A dark fish shadow circles it.
 3. **Wait.** 6–12 s (shorter with *Bite Speed*). One or two false **nibbles** dip the bobber and pull the shadow in.
    **E** reels the line in; walking away or opening a menu gives up.
-4. **Bite → skill check.** The bobber plunges, the fish appears thrashing at the surface and a wheel pops up at a
-   random spot on screen. After a short "!" warning a needle sweeps once around the ring (1.15 s). Press **E** or the
-   **left mouse button** while it crosses:
-   - the small gold **perfect arc** (the leading edge of the zone): **2 fish**;
-   - the rest of the **regular arc**: **1 fish**;
-   - anywhere else, too early, or never: the fish **escapes**.
+4. **Bite → reel.** The bobber plunges and the reel panel pops up: a vertical track with the fish darting up and
+   down it, a green catch bar and a progress meter beside it. After a short "!" warning (0.7 s):
+   - **hold E or the left mouse button** to lift the bar; let go and it falls (with a little bounce at the ends);
+   - while the fish is inside the bar the meter fills (0.4 per second); while it is outside the meter drains
+     (0.28 per second). The meter starts at 0.3;
+   - a full meter lands the fish; an empty one, or 30 s without landing it, lets it go;
+   - never losing the fish from the bar is a **perfect** catch: **2 fish**.
+
+   Rarer fish move faster and change direction more abruptly (`FishingRules.BaseSpeed` / `BaseAgility`). A simulated
+   player that simply follows the fish lands about 100% of common fish and 88% of legendary ones without upgrades.
 5. **Catch.** The fish is yanked out in an arc into both hands (`FishingPullOut01` → `Carry01_Idle01`) and held up for
    10 s (`FishingPresenter.ShowDuration`), flapping, with its rarity, size label and length floating above it, rarity-coloured sparkles and
    dripping water. A perfect catch shows both fish stacked. A compact catch card at the top centre of the screen sums up the points, clear of the fish being shown.
@@ -34,43 +39,54 @@ player's hands so everyone nearby can see it.
 | Halo Moonfish | Legendary | 5 | 95 cm |
 
 Base chances: 50 / 27 / 14 / 7 / 2 (weights). **Size** is rolled when the fish is landed: a log-normal factor from
-0.25× (super tiny) to 4× (huge) of true length. True size is a fish held in both hands; the held model is drawn at its rolled length, capped at 2 m so a huge fish doesn't fill the screen. Size points run from **1** near true size up to **5** at either
+0.25× (super tiny) to 4× (huge) of true length, but without upgrades a fish only rolls between 0.8× and 1.25×:
+close to its true size. The **Fish Size** upgrade opens that window toward the full range. True size is a fish held in both hands; the held model is drawn at its rolled length, capped at 2 m so a huge fish doesn't fill the screen. Size points run from **1** near true size up to **5** at either
 extreme, in fifths of the log range (labels True Size, Petite/Hefty, Small/Big, Tiny/Large, Super Tiny/Huge).
 About half of all fish are worth 1 size point and roughly one in twelve is super tiny or huge.
 
-**Fish value = size points + rarity points** (2 to 10). A perfect catch rolls two fish of the same species with
-their own sizes. The total value is granted as Fishing experience, with the usual floating XP label.
+**Fish value = size points + rarity points** (2 to 10). A legendary fish is worth 5, and a super tiny or huge one
+another 5, so one fish can be worth **10 fish** in the inventory. A perfect catch rolls two fish of the same species
+with their own sizes. The total value is granted as Fishing experience (and General experience), with the usual
+floating XP label, and as that many **Fish** (`ResourceType.Fish`) in the inventory.
+
+Fish stocks the fish tanks: steps 6–10 of every tank cost **100 fish** each (see
+[fish tanks](../FrutigerAero/Interior/FISH_TANKS.md)). The bag holds 4× the base allowance of fish (200 at the
+start), so one step's fish fits in a fresh bag.
 
 All rules live in `Assets/_Project/Scripts/Fishing/FishingRules.cs` (pure functions, covered by
 `FishingEditModeTests`).
 
 ## Upgrade tree
 
-**Fishing** is the fourth profession (`UpgradeJob.Fish`) with its own 7×7 board in the Upgrade window (new tab under
-Builder). Nodes alternate three effects, each stronger further from the centre:
+**Fishing** (`UpgradeJob.Fish`) has its own 7×7 board in the Upgrade window (the Fishing tab of the rail). Nodes
+alternate four effects, each stronger further from the centre:
 
 | Effect | `UpgradeEffectType` | Per node | What it does |
 | --- | --- | --- | --- |
-| Rarity Luck | `FishRarity` | +5% to +12.5% | Each rarity tier's weight grows by `luck × tier` (Common unchanged), so rarer fish bite more often. |
-| Bite Speed | `FishBiteSpeed` | −0.25 s to −0.55 s | Shortens the wait for a bite (never below 1.5 s). |
-| Perfect Arc | `FishPerfectZone` | +1.5° to +3° | Widens the perfect arc (12° base, capped at 80% of the 52° regular arc). |
+| Fish Size | `FishSize` | +0.03 to +0.075 | Widens the size window from 0.8–1.25× toward 0.25–4×, so tinier and huger (more valuable) fish can bite. |
+| Fish Rarity | `FishRarity` | +4% to +10% | Each rarity tier's weight grows by `luck × tier` (Common unchanged), so rarer fish bite more often. |
+| Fish Velocity | `FishVelocity` | +1.5% to +3.9% | Calms the fish: less speed and fewer sudden direction changes (at most 60% calmer, `MaxCalm`). |
+| Bar Size | `FishBarSize` | +0.6% to +1.5% of the track | A taller catch bar (22% of the track at the start, at most 50%). |
 
-The level-50 capstone adds +30% Rarity Luck. The board is generated by `FishingAuthoring.BuildFishBoard`.
-The cheat menu's speed multiplier (Gather speed) also scales the bite wait.
+The level-50 capstone adds +0.3 Fish Size. The board is generated by `FishingAuthoring.BuildFishBoard`.
+The cheat menu's speed multiplier (Gather speed) scales the bite wait.
 
 ## Networking
 
 `NetworkFishingService` (on `ResourceAuthority` in `Tower.unity`) is server-authoritative:
 
 - `RequestCast(feet, bobber)` → the server validates the spot (`FishingWater.IsFishable`), rolls the species with the
-  player's luck, the bite delay and the skill check, and runs the session.
+  player's luck and size window, the bite delay and the reel (the fish's path is a seeded function of time,
+  `FishingRules.FishPosition`, so client and server agree on where the fish is), and runs the session.
 - `Cast`, `Nibble`, `Bite`, `Landed`, `Escaped` and `None` go only to the caster and to clients that have the
   caster's avatar loaded (`NetworkPlayerService.IsObserving`, the nearby priority list). On those clients they arrive
   through the static `NetworkFishingService.Broadcast` event. Far players get nothing. The species stays hidden
   until the bite.
-- The skill check goes only to the caster. The answer is the needle angle at the press; the server rejects any
-  answer that claims the needle further round than its own clock allows (+0.25 s), so a client cannot wait for the
-  server and claim the perfect arc. No answer within the sweep plus 1.5 s is a miss.
+- The reel goes only to the caster, who runs it locally (`FishingRules.Step`) and reports the result: caught or not,
+  perfect or not, and when. The server judges the claim against its own clock (`FishingRules.JudgeReel`): a catch
+  reported sooner than the meter could possibly fill (`MinCatchTime`) or later than the reel's time limit is
+  rejected. A perfect claim must arrive about when a non-stop meter would fill (within 0.5 s plus latency slack),
+  or it counts as an ordinary catch. No report by the end of the reel plus 1.5 s is a miss.
 - Sizes are rolled on the server when the fish is landed and broadcast with the result.
 
 ## Presentation
@@ -82,8 +98,8 @@ The cheat menu's speed multiplier (Gather speed) also scales the bite wait.
   The local cast is predicted on the key press.
 - `PlayerFishing` (on the Player prefab) reads input, plays the avatar's fishing animations (`FishCast`, `FishFight`,
   `FishLand`, `FishReel` — replicated like every other action) and runs `FishingHUD`.
-- `FishingHUD` is built at runtime (procedural sprites, Frutiger fonts): waiting hint, the skill-check wheel with pop,
-  ticks, zone pulse, shake and verdict, and the compact glass catch card hanging from the top centre.
+- `FishingHUD` is built at runtime (procedural sprites, Frutiger fonts): waiting hint, the reel panel (track, catch bar,
+  darting fish, progress meter, verdict), and the compact glass catch card hanging from the top centre.
 - `FishingFx` pools five particle systems (splash, ripple ring, sparkles, bubbles, mist) and `FishingAudio`
   synthesises every cue (whoosh, plunk, nibble, bite, reel ratchet, ticks, perfect/good/miss, catch, legendary
   fanfare, put-away pop), so there are no audio assets.
@@ -132,8 +148,8 @@ body centre, nose +Z. Materials (`Models/Fishing/Materials/Fish_*`) mirror the s
 
 ## Tests
 
-- `FishingEditModeTests` – points, labels, rarity luck, size and bite rolls, skill-check zones, the server's timing
-  check, cast-point finding, card text, imported clips, prefab/scene wiring, the Fishing board and tab.
+- `FishingEditModeTests` – points, labels, rarity luck, size windows and bite rolls, the reel (fish path, bar
+  physics, catching, escaping, upgrades), the server's timing check, cast-point finding, card text, imported clips, prefab/scene wiring, the Fishing board and tab.
 - `PlayerAnimationEditModeTests.Fishing_EveryTriggerHasAnAnimatorStateAndReplicates`.
 - `FishingPlayModeTests` – the presenter driven offline (cast → wait → bite → catch in hands; escape; reel in) and
-  the skill-check wheel (sweep, answer, run out).
+  the reel on the game clock (catch and escape).

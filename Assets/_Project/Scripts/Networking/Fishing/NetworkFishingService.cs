@@ -49,10 +49,12 @@ namespace TowerOfBabel.Networking.Fishing
 
     /// <summary>
     /// Server-authoritative fishing. A cast is validated against the water, then the server picks the fish (rarity
-    /// odds from the Fishing tree), waits for the bite (shortened by bite speed) and sends the owner a skill check (its
-    /// perfect arc widened by the tree). The owner reports where the needle was when they pressed; the server judges
-    /// the hit, rolls the size of each fish, grants the fish's value as Fishing XP and tells every client what was
-    /// landed. See Documentation/Fishing/FISHING.md.
+    /// odds from the Fishing tree), waits for the bite and sends the owner the reel: the fish's seeded movement (calmed
+    /// by the tree's fish velocity) and the catch bar (grown by its bar size). The owner plays the reel and reports
+    /// whether the fish was landed and whether it never slipped the bar; the server checks the claim against its own
+    /// clock (no catch faster than the meter can fill, a flawless one only about that fast), rolls each fish's size
+    /// (its range opened by the tree's fish size), puts the fish's value in the bag as Fish, grants it as Fishing XP
+    /// and tells every nearby client what was landed. See Documentation/Fishing/FISHING.md.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class NetworkFishingService : NetworkBehaviour
@@ -61,9 +63,10 @@ namespace TowerOfBabel.Networking.Fishing
         {
             public Vector3 Bobber;
             public FishSpecies Species;
-            public FishingSkillCheck Check;
-            public float CheckSentAt = -1f;
+            public FishingReel Reel;
+            public float ReelSentAt = -1f;
             public bool Resolved;
+            public float SizeBonus;
             public System.Random Random;
             public Coroutine Routine;
         }
@@ -78,16 +81,16 @@ namespace TowerOfBabel.Networking.Fishing
 
         [Tooltip("Seconds the bobber flies before it lands (matches the throw animation's release and flight).")]
         [SerializeField, Min(0f)] private float castFlightTime = 1.05f;
-        [Tooltip("Extra seconds the server waits for the owner's skill check answer (network latency).")]
+        [Tooltip("Extra seconds the server waits for the owner's reel result (network latency).")]
         [SerializeField, Min(0f)] private float answerGrace = 1.5f;
-        [Tooltip("How far (metres) the server lets a claimed press run ahead of its own clock.")]
-        [SerializeField, Min(0f)] private float timingTolerance = .25f;
+        [Tooltip("Seconds of network slack allowed either side of a claimed catch time.")]
+        [SerializeField, Min(0f)] private float timingTolerance = .35f;
 
         private readonly Dictionary<int, Session> sessions = new();
         private readonly Dictionary<int, Journal> journals = new();
         private System.Random seeds = new();
 
-        public event Action<FishingSkillCheck> LocalSkillCheck;
+        public event Action<FishingReel> LocalReel;
         public event Action<FishingResult> LocalResult;
         public event Action LocalRejected;
 
@@ -150,11 +153,11 @@ namespace TowerOfBabel.Networking.Fishing
             if (InstanceFinder.IsClientStarted) ReelInServerRpc();
         }
 
-        /// <summary>Answers the skill check with the needle angle at the press; NaN when the needle ran out.</summary>
-        public void SubmitSkillCheck(float needleAngle)
+        /// <summary>Reports the reel's outcome: landed or not, and whether the fish never left the bar.</summary>
+        public void SubmitReel(bool caught, bool flawless)
         {
             if (!LocalSessionActive || !InstanceFinder.IsClientStarted) return;
-            AnswerServerRpc(float.IsNaN(needleAngle) ? -1f : needleAngle);
+            AnswerServerRpc(caught, flawless);
         }
 
         public static uint LocalPlayerId =>
@@ -177,12 +180,13 @@ namespace TowerOfBabel.Networking.Fishing
             var session = new Session { Bobber = bobber, Random = new System.Random(seeds.Next()) };
             NetworkUpgradeService upgrades = NetworkUpgradeService.Instance;
             float luck = upgrades != null ? upgrades.GetServerEffect(sender, UpgradeJob.Fish, UpgradeEffectType.FishRarity) : 0f;
-            float biteSpeed = upgrades != null ? upgrades.GetServerEffect(sender, UpgradeJob.Fish, UpgradeEffectType.FishBiteSpeed) : 0f;
-            float perfect = upgrades != null ? upgrades.GetServerEffect(sender, UpgradeJob.Fish, UpgradeEffectType.FishPerfectZone) : 0f;
+            float velocity = upgrades != null ? upgrades.GetServerEffect(sender, UpgradeJob.Fish, UpgradeEffectType.FishVelocity) : 0f;
+            float bar = upgrades != null ? upgrades.GetServerEffect(sender, UpgradeJob.Fish, UpgradeEffectType.FishBarSize) : 0f;
             float speed = upgrades != null ? Mathf.Max(.01f, upgrades.GetServerCheatStat(sender, CheatStat.GatherSpeed)) : 1f;
+            session.SizeBonus = upgrades != null ? upgrades.GetServerEffect(sender, UpgradeJob.Fish, UpgradeEffectType.FishSize) : 0f;
             session.Species = FishingRules.SpeciesFor(FishingRules.RollRarity(session.Random, luck));
-            session.Check = FishingRules.RollSkillCheck(session.Random, perfect);
-            float bite = castFlightTime + FishingRules.RollBiteDelay(session.Random, biteSpeed) / speed;
+            session.Reel = FishingRules.RollReel(session.Random, FishingRules.Info(session.Species).Rarity, velocity, bar);
+            float bite = castFlightTime + FishingRules.RollBiteDelay(session.Random, 0f) / speed;
             sessions[sender.ClientId] = session;
             session.Routine = StartCoroutine(RunSession(sender, session, bite));
             SendBroadcast(sender, FishingPhase.Cast, session);
@@ -204,33 +208,40 @@ namespace TowerOfBabel.Networking.Fishing
             yield return new WaitForSeconds(Mathf.Max(0f, biteAfter - waited));
 
             SendBroadcast(connection, FishingPhase.Bite, session);
-            session.CheckSentAt = Time.time;
-            FishingSkillCheck c = session.Check;
-            SkillCheckTargetRpc(connection, c.NeedleStart, c.ZoneStart, c.RegularWidth, c.PerfectWidth, c.SweepDuration, c.WarningDuration, c.ScreenPosition);
-            yield return new WaitForSeconds(FishingRules.CheckDuration(c) + answerGrace);
+            session.ReelSentAt = Time.time;
+            FishingReel r = session.Reel;
+            ReelTargetRpc(connection, r.Seed, r.Agility, r.Speed, r.BarSize, r.WarningDuration, r.TimeLimit, r.ScreenPosition);
+            yield return new WaitForSeconds(FishingRules.ReelDuration(r) + answerGrace);
             if (!session.Resolved) Resolve(connection, session, FishingHit.Miss);
         }
 
         [ServerRpc(RequireOwnership = false)]
-        private void AnswerServerRpc(float needleAngle, NetworkConnection sender = null)
+        private void AnswerServerRpc(bool caught, bool flawless, NetworkConnection sender = null)
         {
             if (sender == null || !sessions.TryGetValue(sender.ClientId, out Session session) || session.Resolved ||
-                session.CheckSentAt < 0f)
+                session.ReelSentAt < 0f)
                 return;
-            Resolve(sender, session, JudgeAnswer(session.Check, needleAngle, Time.time - session.CheckSentAt, timingTolerance));
+            Resolve(sender, session, JudgeReel(session.Reel, caught, flawless, Time.time - session.ReelSentAt, timingTolerance));
         }
 
         /// <summary>
-        /// The hit for a claimed needle travel (degrees since the sweep started, over every turn). A press cannot claim a needle further round than the server's own clock
-        /// allows (plus <paramref name="tolerance"/> seconds), so waiting for the server and claiming the perfect arc fails.
+        /// The hit for a claimed reel result, <paramref name="serverElapsed"/> seconds after the server sent the reel.
+        /// No catch can come before the warning plus <see cref="FishingRules.MinCatchTime"/> (the meter filling
+        /// non-stop); a flawless one fills non-stop, so it must come about then (within latency slack), or it counts
+        /// as an ordinary catch. A claim after the reel ran out is a miss.
         /// </summary>
-        public static FishingHit JudgeAnswer(FishingSkillCheck check, float needleAngle, float serverElapsed, float tolerance)
+        public static FishingHit JudgeReel(FishingReel reel, bool caught, bool flawless, float serverElapsed, float tolerance)
         {
-            if (needleAngle < 0f) return FishingHit.Miss;
-            float claimedElapsed = check.WarningDuration + needleAngle / 360f * check.SweepDuration;
-            if (claimedElapsed > serverElapsed + tolerance) return FishingHit.Miss;
-            return FishingRules.Evaluate(check, needleAngle);
+            if (!caught) return FishingHit.Miss;
+            float earliest = reel.WarningDuration + FishingRules.MinCatchTime;
+            if (serverElapsed + tolerance < earliest) return FishingHit.Miss;
+            if (serverElapsed > FishingRules.ReelDuration(reel) + tolerance * 4f) return FishingHit.Miss;
+            bool perfectPossible = serverElapsed <= earliest + FlawlessSlack + tolerance * 4f;
+            return flawless && perfectPossible ? FishingHit.Perfect : FishingHit.Regular;
         }
+
+        /// <summary>Seconds a flawless reel may take beyond the fastest catch (the client's frames and the RPC).</summary>
+        public const float FlawlessSlack = .5f;
 
         [ServerRpc(RequireOwnership = false)]
         private void ReelInServerRpc(NetworkConnection sender = null)
@@ -244,8 +255,15 @@ namespace TowerOfBabel.Networking.Fishing
         {
             session.Resolved = true;
             EndSession(connection.ClientId, session);
-            FishCatch[] fish = FishingRules.RollCatch(session.Random, session.Species, hit);
+            FishCatch[] fish = FishingRules.RollCatch(session.Random, session.Species, hit, session.SizeBonus);
             int points = FishingRules.TotalValue(fish);
+            // The catch goes into the bag as Fish, counted in points (a legendary huge fish is 10).
+            if (points > 0)
+            {
+                TowerOfBabel.Networking.Resources.NetworkResourceService.Instance?.ServerGrant(connection, TowerOfBabel.Resources.ResourceType.Fish, points, out _);
+                TowerOfBabel.Networking.Statistics.NetworkStatisticsService.Instance?.ServerRecordGathered(connection, TowerOfBabel.Resources.ResourceType.Fish, points);
+                TowerOfBabel.Networking.Statistics.NetworkStatisticsService.Instance?.ServerRecordFish(connection, fish);
+            }
             if (!journals.TryGetValue(connection.ClientId, out Journal journal)) journals[connection.ClientId] = journal = new Journal();
             journal.Points += points;
             journal.Fish += fish.Length;
@@ -321,13 +339,13 @@ namespace TowerOfBabel.Networking.Fishing
         }
 
         [TargetRpc]
-        private void SkillCheckTargetRpc(NetworkConnection connection, float needleStart, float zoneStart, float regularWidth, float perfectWidth,
-            float sweepDuration, float warningDuration, Vector2 screenPosition)
+        private void ReelTargetRpc(NetworkConnection connection, int seed, float agility, float speed, float barSize,
+            float warningDuration, float timeLimit, Vector2 screenPosition)
         {
-            LocalSkillCheck?.Invoke(new FishingSkillCheck
+            LocalReel?.Invoke(new FishingReel
             {
-                NeedleStart = needleStart, ZoneStart = zoneStart, RegularWidth = regularWidth, PerfectWidth = perfectWidth,
-                SweepDuration = sweepDuration, WarningDuration = warningDuration, ScreenPosition = screenPosition
+                Seed = seed, Agility = agility, Speed = speed, BarSize = barSize, WarningDuration = warningDuration,
+                TimeLimit = timeLimit, ScreenPosition = screenPosition
             });
         }
 
