@@ -46,6 +46,12 @@ public class InterfaceManager : MonoBehaviour
         interactionUI.Show(objectName,detail,detailColor,prompt,resources);
     }
 
+    /// <summary>A resource-free action (fishing) with its own icon in the popup's action well.</summary>
+    public void ShowInteraction(string objectName,string detail,Color detailColor,string prompt,Sprite actionIcon)
+    {
+        interactionUI.Show(objectName,detail,detailColor,prompt,actionIcon);
+    }
+
     public void SetInteractionProgress(float normalizedProgress)
     {
         interactionUI.SetProgress(normalizedProgress);

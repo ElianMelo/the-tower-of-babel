@@ -408,8 +408,10 @@ namespace TowerOfBabel.Fishing
                 if (view != null) label.transform.rotation = Quaternion.LookRotation(label.transform.position - view.transform.position, Vector3.up);
                 float appear = Mathf.Clamp01(stageTime * 4f);
                 float fade = Mathf.Clamp01((showDuration - stageTime) * 2.5f);
-                label.alpha = appear * fade;
-                label.transform.localScale = Vector3.one * (Mathf.Lerp(.6f, 1f, Mathf.SmoothStep(0, 1, appear)) + Mathf.Exp(-stageTime * 6f) * .15f);
+                bool subtle = LabelSubtleForCamera;
+                label.alpha = appear * fade * (subtle ? FirstPersonLabelAlpha : 1f);
+                label.transform.localScale = Vector3.one * (subtle ? FirstPersonLabelScale : 1f) *
+                    (Mathf.Lerp(.6f, 1f, Mathf.SmoothStep(0, 1, appear)) + Mathf.Exp(-stageTime * 6f) * .15f);
             }
             if (stageTime >= showDuration)
             {
@@ -518,23 +520,60 @@ namespace TowerOfBabel.Fishing
                 label = go.AddComponent<TextMeshPro>();
                 if (assets != null && assets.BoldFont != null) label.font = assets.BoldFont;
                 label.alignment = TextAlignmentOptions.Center;
-                label.fontSize = 2.4f;
+                label.fontSize = 2.2f;
                 label.textWrappingMode = TextWrappingModes.NoWrap;
                 label.outlineWidth = .22f;
                 label.outlineColor = new Color32(6, 40, 70, 220);
                 label.rectTransform.sizeDelta = new Vector2(6f, 2f);
+                // Its own material (the outline already instanced one), drawn after the lake so the water can't cover it.
+                label.fontMaterial.renderQueue = FishingAssets.OverWaterQueue;
             }
-            FishCatch first = fish[0];
-            FishSpeciesInfo info = FishingRules.Info(first.Species);
-            string color = ColorUtility.ToHtmlStringRGB(FishingRules.RarityColor(first.Rarity));
-            string count = fish.Length > 1 ? " <size=70%>x2</size>" : string.Empty;
-            label.text = $"<size=70%><color=#{color}>{FishingRules.RarityName(first.Rarity).ToUpperInvariant()}</color></size>\n" +
-                         $"<b>{first.SizeLabel} {info.Name}</b>{count}\n<size=65%>{FormatLength(first.Length)}" +
-                         (hit == FishingHit.Perfect ? "  |  <color=#FFE38A>PERFECT</color>" : string.Empty) + "</size>";
+            label.text = LabelText(fish, hit);
             label.color = Color.white;
             label.alpha = 0f;
             label.gameObject.SetActive(true);
         }
+
+        /// <summary>
+        /// The floating label over a held catch: a small rarity line, the species name, then how big it is
+        /// ("Huge | 1.40 m") with PERFECT when it was. Public for tests.
+        /// </summary>
+        public static string LabelText(FishCatch[] fish, FishingHit hit)
+        {
+            if (fish == null || fish.Length == 0) return string.Empty;
+            FishCatch first = fish[0];
+            FishSpeciesInfo info = FishingRules.Info(first.Species);
+            string color = ColorUtility.ToHtmlStringRGB(FishingRules.RarityColor(first.Rarity));
+            string count = fish.Length > 1 ? " <size=80%>x2</size>" : string.Empty;
+            var sizes = new string[fish.Length];
+            for (int i = 0; i < fish.Length; i++) sizes[i] = $"{fish[i].SizeLabel} {FormatLength(fish[i].Length)}";
+            return $"<size=50%><color=#{color}>{FishingRules.RarityName(first.Rarity).ToUpperInvariant()}</color></size>\n" +
+                   $"<size={LabelNameSize}%><b>{info.Name}</b>{count}</size>\n" +
+                   $"<size=55%>{string.Join("  |  ", sizes)}" +
+                   (hit == FishingHit.Perfect ? "  |  <color=#CFFF9E>PERFECT</color>" : string.Empty) + "</size>";
+        }
+
+        /// <summary>Size (percent of the label font) of the fish name: smaller than before so it doesn't swamp the view.</summary>
+        public const int LabelNameSize = 72;
+
+        /// <summary>
+        /// Seen from the eyes the full-size label would float huge right in front of them, so while this avatar's own
+        /// camera is in first person it shows smaller and fainter (<see cref="FirstPersonLabelScale"/>,
+        /// <see cref="FirstPersonLabelAlpha"/>).
+        /// </summary>
+        public bool LabelSubtleForCamera
+        {
+            get
+            {
+                PlayerFollower follower = PlayerFollower.For(transform);
+                return follower != null && !follower.IsThirdPerson;
+            }
+        }
+
+        public const float FirstPersonLabelScale = .5f, FirstPersonLabelAlpha = .65f;
+
+        /// <summary>Render queue of the floating catch label's material. For tests.</summary>
+        public int LabelRenderQueue => label != null ? label.fontMaterial.renderQueue : -1;
 
         public static string FormatLength(float metres) => metres < 1f
             ? (metres * 100f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " cm"

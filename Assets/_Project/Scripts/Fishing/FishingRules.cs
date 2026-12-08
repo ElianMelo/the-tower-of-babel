@@ -45,15 +45,21 @@ namespace TowerOfBabel.Fishing
         public string SizeLabel => FishingRules.SizeLabel(SizeFactor);
     }
 
-    /// <summary>The skill check the server hands the client when a fish bites. Angles are degrees clockwise from the top.</summary>
+    /// <summary>
+    /// The skill check the server hands the client when a fish bites. Wheel angles are degrees clockwise from the top.
+    /// The needle starts at <see cref="NeedleStart"/> and goes round <see cref="FishingRules.Spins"/> times; answers are
+    /// the needle's travel (degrees since it started, 0 to <see cref="FishingRules.MaxTravel"/>), not its wheel angle.
+    /// </summary>
     [Serializable]
     public struct FishingSkillCheck
     {
-        /// <summary>Where the regular arc starts; the perfect arc sits at its leading edge (the needle reaches it first).</summary>
+        /// <summary>Wheel angle where the needle starts sweeping.</summary>
+        public float NeedleStart;
+        /// <summary>Wheel angle where the regular arc starts; the perfect arc sits at its leading edge (the needle reaches it first).</summary>
         public float ZoneStart;
         public float RegularWidth;
         public float PerfectWidth;
-        /// <summary>Seconds the needle takes for its single sweep around the wheel.</summary>
+        /// <summary>Seconds the needle takes for one turn of the wheel (it makes <see cref="FishingRules.Spins"/>).</summary>
         public float SweepDuration;
         /// <summary>Seconds of warning (bobber plunge, "!" and chime) before the needle starts.</summary>
         public float WarningDuration;
@@ -80,7 +86,12 @@ namespace TowerOfBabel.Fishing
         public const float RegularZoneWidth = 52f, BasePerfectZoneWidth = 12f, MaxPerfectShare = .8f;
         public const float SweepDuration = 1.15f, WarningDuration = .55f;
         /// <summary>The arc may start no earlier than this, so the player always sees the needle coming.</summary>
-        public const float EarliestZoneStart = 130f;
+        /// <summary>The needle never starts on the arc, nor this many degrees before it.</summary>
+        public const float MinZoneGap = 20f;
+        /// <summary>Full turns the needle makes before the fish gets away, so an arc just past the start still gets a fair pass.</summary>
+        public const int Spins = 2;
+        /// <summary>Degrees of needle travel before the check runs out.</summary>
+        public const float MaxTravel = 360f * Spins;
         /// <summary>Maximum cast distance from the player's feet (metres, horizontal).</summary>
         public const float MaxCastDistance = 22f, MinCastDistance = 2.5f;
         /// <summary>Water must be at least this deep under the bobber.</summary>
@@ -217,10 +228,13 @@ namespace TowerOfBabel.Fishing
 
         public static FishingSkillCheck RollSkillCheck(System.Random random, float perfectBonus)
         {
-            float latest = 360f - RegularZoneWidth - 10f;
+            // The needle starts anywhere; the arc lies anywhere ahead of it that isn't right under it.
+            float needle = (float)random.NextDouble() * 360f;
+            float gap = Mathf.Lerp(MinZoneGap, 360f - RegularZoneWidth - MinZoneGap, (float)random.NextDouble());
             return new FishingSkillCheck
             {
-                ZoneStart = Mathf.Lerp(EarliestZoneStart, latest, (float)random.NextDouble()),
+                NeedleStart = needle,
+                ZoneStart = Mathf.Repeat(needle + gap, 360f),
                 RegularWidth = RegularZoneWidth,
                 PerfectWidth = PerfectWidth(perfectBonus),
                 SweepDuration = SweepDuration,
@@ -231,15 +245,22 @@ namespace TowerOfBabel.Fishing
             };
         }
 
-        /// <summary>Needle angle (degrees) <paramref name="elapsed"/> seconds after the sweep started.</summary>
+        /// <summary>Needle travel (degrees since it started) <paramref name="elapsed"/> seconds after the sweep started.</summary>
         public static float NeedleAngle(FishingSkillCheck check, float elapsed) =>
-            check.SweepDuration > 0f ? Mathf.Max(0f, elapsed) / check.SweepDuration * 360f : 360f;
+            check.SweepDuration > 0f ? Mathf.Max(0f, elapsed) / check.SweepDuration * 360f : MaxTravel;
 
-        public static FishingHit Evaluate(FishingSkillCheck check, float needleAngle)
+        /// <summary>Where on the wheel (degrees clockwise from the top) the needle is after <paramref name="travel"/> degrees.</summary>
+        public static float WheelAngle(FishingSkillCheck check, float travel) => Mathf.Repeat(check.NeedleStart + travel, 360f);
+
+        /// <summary>Seconds from the bite to the needle running out: the warning plus every turn.</summary>
+        public static float CheckDuration(FishingSkillCheck check) => check.WarningDuration + check.SweepDuration * Spins;
+
+        /// <summary>The hit for a press after <paramref name="needleTravel"/> degrees of needle travel.</summary>
+        public static FishingHit Evaluate(FishingSkillCheck check, float needleTravel)
         {
-            if (float.IsNaN(needleAngle) || needleAngle < 0f || needleAngle >= 360f) return FishingHit.Miss;
-            float into = needleAngle - check.ZoneStart;
-            if (into < 0f || into >= check.RegularWidth) return FishingHit.Miss;
+            if (float.IsNaN(needleTravel) || needleTravel < 0f || needleTravel >= MaxTravel) return FishingHit.Miss;
+            float into = Mathf.Repeat(WheelAngle(check, needleTravel) - check.ZoneStart, 360f);
+            if (into >= check.RegularWidth) return FishingHit.Miss;
             return into < check.PerfectWidth ? FishingHit.Perfect : FishingHit.Regular;
         }
 

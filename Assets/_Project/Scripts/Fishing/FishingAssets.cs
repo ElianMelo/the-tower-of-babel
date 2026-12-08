@@ -11,6 +11,13 @@ namespace TowerOfBabel.Fishing
     [CreateAssetMenu(fileName = "FishingAssets", menuName = "Tower of Babel/Fishing/Assets")]
     public sealed class FishingAssets : ScriptableObject
     {
+        /// <summary>
+        /// Render queue for everything fishing draws over the lake (line, splashes, the catch label). The lake's
+        /// Stylized Water is transparent yet writes depth at queue 3001, so transparent things queued before it were
+        /// painted over wherever water lay behind them; after it they depth-test against the waves instead.
+        /// </summary>
+        public const int OverWaterQueue = 3010;
+
         public const string ResourcePath = "FishingAssets";
 
         [Tooltip("Rod model: origin at the grip, +Y up the blank, +Z the reel side. Clips: Idle, Cast, Wait, Fight, Reel, Release.")]
@@ -27,6 +34,14 @@ namespace TowerOfBabel.Fishing
         public Material Fx;
         [Tooltip("Fonts for the skill-check wheel, the catch card and the label over a held fish (the Aero UI fonts).")]
         public TMP_FontAsset Font, BoldFont;
+        [Tooltip("The shared Aero UI glass (FrostedGlass) for the hint pill, the catch card and the skill-check plate.")]
+        public Material Glass;
+        [Tooltip("The shared pearl glass (PearlGlass) for round icon wells and the key orb.")]
+        public Material PearlGlass;
+        [Tooltip("The shared floating-caption text material (ExperienceCaption) for the verdict over the world.")]
+        public Material Caption;
+        [Tooltip("The small Fishing icon from the Aero icon family (FishSmall).")]
+        public Sprite Icon;
 
         private static FishingAssets loaded;
 

@@ -75,6 +75,7 @@ namespace TowerOfBabel.Resources.Tests
                 Assert.That(held.GetComponentInChildren<Animation>().IsPlaying(FishingClips.FishFlap), Is.True);
                 Assert.That(Vector3.Distance(held.transform.position, mine.transform.position + Vector3.up * 1.2f), Is.LessThan(1.2f), "The catch is in front of the avatar.");
                 Assert.That(Object.FindFirstObjectByType<TMPro.TextMeshPro>().text, Does.Contain("Aurora Koi"));
+                Assert.That(mine.LabelRenderQueue, Is.EqualTo(FishingAssets.OverWaterQueue), "The label draws after the lake, which would cover it.");
             }
             finally
             {
@@ -162,6 +163,28 @@ namespace TowerOfBabel.Resources.Tests
             }
         }
 
+        [Test]
+        public void CatchLabel_ShrinksAndFadesInFirstPerson()
+        {
+            var player = new GameObject("Player");
+            var avatar = new GameObject("Avatar"); avatar.transform.SetParent(player.transform);
+            var presenter = avatar.AddComponent<FishingPresenter>();
+            var camera = new GameObject("Camera");
+            try
+            {
+                Assert.That(presenter.LabelSubtleForCamera, Is.False, "Remote avatars (no camera follows them) show it in full.");
+                var follower = camera.AddComponent<PlayerFollower>();
+                follower.SetupPlayer(player.transform);
+                follower.SetDistanceImmediate(0f);
+                Assert.That(presenter.LabelSubtleForCamera, Is.True, "In first person it would float huge right in front of the eyes.");
+                Assert.That(FishingPresenter.FirstPersonLabelScale, Is.InRange(.3f, .7f), "Smaller, but still readable.");
+                Assert.That(FishingPresenter.FirstPersonLabelAlpha, Is.InRange(.4f, .85f), "Fainter, but still shown.");
+                follower.SetDistanceImmediate(follower.MinThirdPersonDistance + 1f);
+                Assert.That(presenter.LabelSubtleForCamera, Is.False);
+            }
+            finally { Object.DestroyImmediate(camera); Object.DestroyImmediate(player); }
+        }
+
         [UnityTest]
         public IEnumerator SkillCheck_SweepsAnswersAndRunsOut()
         {
@@ -193,6 +216,8 @@ namespace TowerOfBabel.Resources.Tests
                 answered = -2f;
                 hud.BeginCheck(check, Color.cyan, angle => answered = angle);
                 yield return Seconds(1.2f);
+                Assert.That(hud.State, Is.EqualTo(FishingHUD.WheelState.Sweeping), "The needle goes round twice before the fish escapes.");
+                yield return Seconds(.9f);
                 Assert.That(float.IsNaN(answered), Is.True, "Letting the needle run out answers a miss.");
                 Assert.That(hud.VerdictText, Is.EqualTo("MISSED"));
             }

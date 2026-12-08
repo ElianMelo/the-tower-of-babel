@@ -206,8 +206,8 @@ namespace TowerOfBabel.Networking.Fishing
             SendBroadcast(connection, FishingPhase.Bite, session);
             session.CheckSentAt = Time.time;
             FishingSkillCheck c = session.Check;
-            SkillCheckTargetRpc(connection, c.ZoneStart, c.RegularWidth, c.PerfectWidth, c.SweepDuration, c.WarningDuration, c.ScreenPosition);
-            yield return new WaitForSeconds(c.WarningDuration + c.SweepDuration + answerGrace);
+            SkillCheckTargetRpc(connection, c.NeedleStart, c.ZoneStart, c.RegularWidth, c.PerfectWidth, c.SweepDuration, c.WarningDuration, c.ScreenPosition);
+            yield return new WaitForSeconds(FishingRules.CheckDuration(c) + answerGrace);
             if (!session.Resolved) Resolve(connection, session, FishingHit.Miss);
         }
 
@@ -221,7 +221,7 @@ namespace TowerOfBabel.Networking.Fishing
         }
 
         /// <summary>
-        /// The hit for a claimed needle angle. A press cannot claim a needle further round than the server's own clock
+        /// The hit for a claimed needle travel (degrees since the sweep started, over every turn). A press cannot claim a needle further round than the server's own clock
         /// allows (plus <paramref name="tolerance"/> seconds), so waiting for the server and claiming the perfect arc fails.
         /// </summary>
         public static FishingHit JudgeAnswer(FishingSkillCheck check, float needleAngle, float serverElapsed, float tolerance)
@@ -321,12 +321,12 @@ namespace TowerOfBabel.Networking.Fishing
         }
 
         [TargetRpc]
-        private void SkillCheckTargetRpc(NetworkConnection connection, float zoneStart, float regularWidth, float perfectWidth,
+        private void SkillCheckTargetRpc(NetworkConnection connection, float needleStart, float zoneStart, float regularWidth, float perfectWidth,
             float sweepDuration, float warningDuration, Vector2 screenPosition)
         {
             LocalSkillCheck?.Invoke(new FishingSkillCheck
             {
-                ZoneStart = zoneStart, RegularWidth = regularWidth, PerfectWidth = perfectWidth,
+                NeedleStart = needleStart, ZoneStart = zoneStart, RegularWidth = regularWidth, PerfectWidth = perfectWidth,
                 SweepDuration = sweepDuration, WarningDuration = warningDuration, ScreenPosition = screenPosition
             });
         }

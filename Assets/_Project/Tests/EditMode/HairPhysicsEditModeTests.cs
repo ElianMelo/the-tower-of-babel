@@ -175,6 +175,41 @@ namespace TowerOfBabel.Resources.Tests
             Assert.That(Vector3.Distance(before, hair.JointPosition(0, 3)), Is.LessThan(.01f));
         }
 
+        // Regression: switching from first to third person ran a full Settle (90 steps, ~180 ms) in one frame, a hitch
+        // while running. The hair now remembers how it hung and is put back that way.
+        [Test]
+        public void ShowingTheHeadAgain_RehangsTheHairWithoutAFullSettle()
+        {
+            var avatar = Avatar();
+            var hair = avatar.GetComponent<HairPhysics>();
+            Transform head = Head(avatar);
+            var settle = System.Diagnostics.Stopwatch.StartNew();
+            hair.Settle();
+            double settleMs = settle.Elapsed.TotalMilliseconds;
+            for (int i = 0; i < 60; i++) hair.Tick(HairPhysics.StepSeconds);
+            var before = new List<Vector3>();
+            for (int s = 0; s < hair.StrandCount; s++) before.Add(hair.JointPosition(s, hair.Joints(s).Length - 1) - head.position);
+
+            head.localScale = Vector3.zero; // First person.
+            hair.Tick(HairPhysics.StepSeconds);
+            Assert.That(hair.Hidden, Is.True);
+            avatar.transform.position += new Vector3(3f, 0f, 1f); // Ran on meanwhile.
+            hair.Tick(HairPhysics.StepSeconds);
+
+            head.localScale = Vector3.one; // Back to third person.
+            var tick = System.Diagnostics.Stopwatch.StartNew();
+            hair.Tick(HairPhysics.StepSeconds);
+            double tickMs = tick.Elapsed.TotalMilliseconds;
+            Assert.That(hair.Hidden, Is.False);
+            Assert.That(tickMs, Is.LessThan(settleMs / 4), $"Showing the head costs a frame ({tickMs:0.0} ms), not a settle ({settleMs:0.0} ms).");
+            for (int s = 0; s < hair.StrandCount; s++)
+            {
+                Vector3 tip = hair.JointPosition(s, hair.Joints(s).Length - 1);
+                Assert.That(float.IsNaN(tip.x + tip.y + tip.z), Is.False);
+                Assert.That(Vector3.Distance(tip - head.position, before[s]), Is.LessThan(.01f), "It hangs as it did, curls included, where the head is now.");
+            }
+        }
+
         // Regression: the local avatar's head is scaled to 0 for first person. Hair first built then measured every
         // segment as 0 long, pinning each joint onto its parent with noise for a direction: broken, flickering hair.
         [Test]

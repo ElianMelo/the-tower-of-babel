@@ -38,8 +38,46 @@ public class InteractionUI : MonoBehaviour
         Show(objectName,detail,detailColor,prompt,resourceType.HasValue ? InteractionResourceData.Gather(resourceType.Value,1) : default);
     }
 
+    /// <summary>
+    /// Shows the popup for an action with no resource slot (fishing), drawing <paramref name="actionIcon"/> in the
+    /// round action well instead of the default gather pickaxe. The next ordinary <see cref="Show(string,string,Color,string,InteractionResourceData)"/> restores it.
+    /// </summary>
+    public void Show(string objectName,string detail,Color detailColor,string prompt,Sprite actionIcon)
+    {
+        Show(objectName,detail,detailColor,prompt,default(InteractionResourceData));
+        SetActionArtwork(actionIcon);
+    }
+
+    /// <summary>The sprite drawn in the action well when the action has no resource (the pickaxe unless overridden).</summary>
+    public Sprite ActionArtwork { get { ResolveArtwork(); return fallbackArtwork!=null ? fallbackArtwork.sprite : null; } }
+
+    private Image fallbackArtwork;
+    private Sprite defaultArtwork;
+    private TowerOfBabel.Interface.AeroIcon fallbackPictogram;
+    private TowerOfBabel.Interface.AeroIconKind defaultPictogram;
+    private bool artworkResolved;
+
+    private void ResolveArtwork()
+    {
+        if(artworkResolved || fallbackIcon==null) return;
+        artworkResolved=true;
+        fallbackArtwork=fallbackIcon.GetComponentsInChildren<Image>(true).FirstOrDefault();
+        defaultArtwork=fallbackArtwork!=null ? fallbackArtwork.sprite : null;
+        fallbackPictogram=fallbackIcon.GetComponent<TowerOfBabel.Interface.AeroIcon>();
+        if(fallbackPictogram!=null) defaultPictogram=fallbackPictogram.Kind;
+    }
+
+    private void SetActionArtwork(Sprite sprite)
+    {
+        ResolveArtwork();
+        bool custom=sprite!=null;
+        if(fallbackArtwork!=null) fallbackArtwork.sprite=custom ? sprite : defaultArtwork;
+        if(fallbackPictogram!=null) fallbackPictogram.Kind=custom ? TowerOfBabel.Interface.AeroIconKind.Fish : defaultPictogram;
+    }
+
     public void Show(string objectName,string detail,Color detailColor,string prompt,InteractionResourceData resources)
     {
+        SetActionArtwork(null);
         objectNameText.text = objectName;
         // The recipe direction is drawn as an icon; the supplied Frutiger face has no arrow glyph.
         detailText.text = (detail ?? string.Empty).Replace("→","to");

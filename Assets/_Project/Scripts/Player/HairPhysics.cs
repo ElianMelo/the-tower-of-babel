@@ -62,6 +62,7 @@ namespace TowerOfBabel
         private Chain[] chains;
         private float lastStep = StepSeconds;
         private bool settle = true;
+        private bool hidden, remembered;
 
         public int StrandCount => strands.Length;
         public int ColliderCount => colliders.Length;
@@ -73,6 +74,8 @@ namespace TowerOfBabel
             public Vector3[] restLocalPosition;
             public Quaternion[] restLocalRotation;
             public Vector3[] position, previous, target;
+            /// <summary>Each joint's offset from the root, in the avatar's space, as it hung when the head was hidden.</summary>
+            public Vector3[] hung;
             public float[] length;
             /// <summary>Joints after the root that follow the styled shape exactly: the stretch lying on the scalp.</summary>
             public int pinned;
@@ -100,13 +103,66 @@ namespace TowerOfBabel
             foreach (var chain in chains) RestoreRest(chain);
         }
 
-        private void LateUpdate()
+        private void LateUpdate() => Tick(Time.deltaTime);
+
+        /// <summary>
+        /// One frame of hair. The local avatar's head (and with it every strand) collapses to scale 0 for the
+        /// first-person camera: nothing to show or simulate then. The hair remembers how it hung and is put back that
+        /// way when the head shows again, so switching to third person costs one ordinary frame instead of a full
+        /// <see cref="Settle"/> (90 steps at once, a visible hitch while running). Public for tests.
+        /// </summary>
+        public void Tick(float deltaTime)
         {
-            // The local avatar's head (and with it every strand) collapses to scale 0 for the first-person camera.
-            // Nothing to show or simulate then; settle afresh once it is shown again so the hair does not whip in.
-            if (Collapsed()) { settle = true; return; }
+            if (Collapsed())
+            {
+                if (!hidden) Remember();
+                hidden = true;
+                return;
+            }
+            if (hidden)
+            {
+                hidden = false;
+                if (remembered) Rehang();
+                else settle = true;
+            }
             if (settle) { Settle(); return; }
-            Advance(Time.deltaTime);
+            Advance(deltaTime);
+        }
+
+        /// <summary>True when the last <see cref="Tick"/> found the head hidden. For tests.</summary>
+        public bool Hidden => hidden;
+
+        // The strands as they hang, relative to their roots and the avatar's facing; chain.position is still the last
+        // simulated (shown) frame, so the collapsed head does not matter.
+        private void Remember()
+        {
+            remembered = false;
+            if (chains == null || settle) return;
+            foreach (var chain in chains)
+            {
+                int count = chain.joints.Length;
+                if (chain.hung == null || chain.hung.Length != count) chain.hung = new Vector3[count];
+                for (int i = 0; i < count; i++) chain.hung[i] = transform.InverseTransformVector(chain.position[i] - chain.position[0]);
+            }
+            remembered = true;
+        }
+
+        // Puts the remembered hang back under the head where it is now; the next steps carry on from there. Chains are
+        // in parent-before-curl order, as in Step.
+        private void Rehang()
+        {
+            Build();
+            foreach (var chain in chains)
+            {
+                int count = chain.joints.Length;
+                if (count == 0 || chain.hung == null || chain.hung.Length != count) { settle = true; return; }
+                Targets(chain);
+                for (int i = 0; i < count; i++)
+                    chain.position[i] = chain.previous[i] = i <= chain.pinned ? chain.target[i] : chain.target[0] + transform.TransformVector(chain.hung[i]);
+                // Posed before the next chain reads its targets: curls hang from their (re-hung) parent strand.
+                Pose(chain);
+            }
+            lastStep = StepSeconds;
         }
 
         /// <summary>True while any strand's root is scaled away (the hidden first-person head).</summary>

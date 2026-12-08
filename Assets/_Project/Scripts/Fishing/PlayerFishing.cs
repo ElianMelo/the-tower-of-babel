@@ -60,7 +60,12 @@ namespace TowerOfBabel.Fishing
             yield return null;
             _ = FishingFx.Instance;
             foreach (Sprite sprite in FishingHUD.PrewarmSprites()) yield return null;
-            _ = Hud;
+            // The HUD's glass panels and text are built a part per frame.
+            if (hud == null && Application.isPlaying)
+            {
+                hud = CreateHud(deferBuild: true);
+                while (!hud.BuildStep()) yield return null;
+            }
             do yield return null; while (!FishingAudio.PrewarmStep());
             Prewarmed = true;
         }
@@ -123,7 +128,7 @@ namespace TowerOfBabel.Fishing
             HidePrompt();
             visuals?.PlayFishing(PlayerAnimationTrigger.FishCast);
             presenter?.PredictCast(point);
-            Hud?.ShowHint("Waiting for a bite...   <color=#9FE8FF>[E]</color> reel in");
+            Hud?.ShowHint(WaitingHint);
             SetMode(Mode.Fishing);
             return true;
         }
@@ -198,7 +203,7 @@ namespace TowerOfBabel.Fishing
             presenter?.CancelPredicted();
             if (visuals != null && PlayerAnimationTriggers.IsFishing(visuals.CurrentAction)) visuals.CancelAnimation();
             Hud?.HideAll();
-            Hud?.ShowHint("<color=#FFB4A8>The line can't reach good water from here</color>");
+            Hud?.ShowHint(RejectedHint, FishingHUD.HintTone.Warning);
             Invoke(nameof(HideHint), 1.6f);
             SetMode(Mode.Free);
         }
@@ -236,13 +241,15 @@ namespace TowerOfBabel.Fishing
         {
             get
             {
-                if (hud == null && Application.isPlaying)
-                {
-                    FishingAssets assets = FishingAssets.Load();
-                    hud = FishingHUD.Create(assets != null ? assets.Font : null, assets != null ? assets.BoldFont : null);
-                }
+                if (hud == null && Application.isPlaying) hud = CreateHud(deferBuild: false);
                 return hud;
             }
+        }
+
+        private static FishingHUD CreateHud(bool deferBuild)
+        {
+            FishingAssets assets = FishingAssets.Load();
+            return FishingHUD.Create(assets != null ? assets.Font : null, assets != null ? assets.BoldFont : null, deferBuild);
         }
 
         private bool TryAim(out Vector3 point)
@@ -259,8 +266,24 @@ namespace TowerOfBabel.Fishing
         {
             if (promptShown) return;
             promptShown = true;
-            InterfaceManager.Instance?.ShowInteraction("Fishing spot", "Cast your line", new Color(.55f, .93f, 1f), "Press 'E' - cast");
+            FishingAssets assets = FishingAssets.Load();
+            InterfaceManager.Instance?.ShowInteraction(PromptName, PromptDetail, PromptDetailColor, PromptAction, assets != null ? assets.Icon : null);
         }
+
+        // The cast prompt reads like every other interaction popup: name, dark detail line, "Press E to ..." in azure.
+        public const string PromptName = "Fishing spot", PromptDetail = "Open water within reach", PromptAction = "Press E to cast";
+        /// <summary>The shared popup's detail ink (the same as gather, process and build targets).</summary>
+        public static readonly Color PromptDetailColor = new(.14f, .37f, .47f, 1f);
+
+        /// <summary>The interaction popup shown while aiming at fishable water (public for the review preview).</summary>
+        public static void ShowCastPrompt(InteractionUI ui)
+        {
+            FishingAssets assets = FishingAssets.Load();
+            ui?.Show(PromptName, PromptDetail, PromptDetailColor, PromptAction, assets != null ? assets.Icon : null);
+        }
+
+        public const string WaitingHint = "Waiting for a bite...   <color=#0F94E8>Press E to reel in</color>";
+        public const string RejectedHint = "The line can't reach good water from here";
 
         private void HidePrompt()
         {

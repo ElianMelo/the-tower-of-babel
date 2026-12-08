@@ -133,8 +133,28 @@ namespace TowerOfBabel.Resources.Tests
             Assert.That(check.Evaluate(251.9f), Is.EqualTo(FishingHit.Regular));
             Assert.That(check.Evaluate(252f), Is.EqualTo(FishingHit.Miss));
             Assert.That(check.Evaluate(float.NaN), Is.EqualTo(FishingHit.Miss));
-            Assert.That(check.Evaluate(360f), Is.EqualTo(FishingHit.Miss));
             Assert.That(FishingRules.NeedleAngle(check, .5f), Is.EqualTo(180f).Within(1e-3f));
+        }
+
+        [Test]
+        public void SkillCheck_NeedleStartsAnywhereAndGoesRoundTwiceBeforeTheFishEscapes()
+        {
+            Assert.That(FishingRules.Spins, Is.EqualTo(2));
+            Assert.That(FishingRules.MaxTravel, Is.EqualTo(720f));
+            // The needle starts at 300; the arc runs 320-372 (wrapping past the top).
+            var check = new FishingSkillCheck { NeedleStart = 300f, ZoneStart = 320f, RegularWidth = 52f, PerfectWidth = 12f, SweepDuration = 1f, WarningDuration = .5f };
+            Assert.That(check.Evaluate(0f), Is.EqualTo(FishingHit.Miss), "A press during the warning never lands.");
+            Assert.That(check.Evaluate(19.9f), Is.EqualTo(FishingHit.Miss));
+            Assert.That(check.Evaluate(20f), Is.EqualTo(FishingHit.Perfect), "First pass, leading edge.");
+            Assert.That(check.Evaluate(65f), Is.EqualTo(FishingHit.Regular), "Past the top of the wheel, still in the arc.");
+            Assert.That(check.Evaluate(80f), Is.EqualTo(FishingHit.Miss));
+            Assert.That(check.Evaluate(380f), Is.EqualTo(FishingHit.Perfect), "Second pass.");
+            Assert.That(check.Evaluate(425f), Is.EqualTo(FishingHit.Regular));
+            Assert.That(check.Evaluate(720f), Is.EqualTo(FishingHit.Miss), "Two turns and the fish is gone.");
+            Assert.That(FishingRules.WheelAngle(check, 90f), Is.EqualTo(30f).Within(1e-3f));
+            Assert.That(FishingRules.CheckDuration(check), Is.EqualTo(2.5f).Within(1e-4f));
+            Assert.That(NetworkFishingService.JudgeAnswer(check, 380f, 1.2f, .25f), Is.EqualTo(FishingHit.Miss), "The second pass can't be claimed early.");
+            Assert.That(NetworkFishingService.JudgeAnswer(check, 380f, 1.4f + .5f, .25f), Is.EqualTo(FishingHit.Perfect));
         }
 
         [Test]
@@ -144,12 +164,18 @@ namespace TowerOfBabel.Resources.Tests
             for (int i = 0; i < 500; i++)
             {
                 FishingSkillCheck check = FishingRules.RollSkillCheck(random, 0f);
-                Assert.That(check.ZoneStart, Is.GreaterThanOrEqualTo(FishingRules.EarliestZoneStart));
-                Assert.That(check.ZoneStart + check.RegularWidth, Is.LessThan(360f));
+                Assert.That(check.NeedleStart, Is.InRange(0f, 360f));
+                Assert.That(check.ZoneStart, Is.InRange(0f, 360f));
+                float gap = Mathf.Repeat(check.ZoneStart - check.NeedleStart, 360f);
+                Assert.That(gap, Is.GreaterThanOrEqualTo(FishingRules.MinZoneGap - 1e-3f), "The needle never starts on or right before the arc.");
+                Assert.That(gap + check.RegularWidth, Is.LessThanOrEqualTo(360f - FishingRules.MinZoneGap + 1e-3f), "...nor just past it.");
+                Assert.That(check.Evaluate(0f), Is.EqualTo(FishingHit.Miss));
                 Assert.That(check.ScreenPosition.x, Is.InRange(.28f, .72f));
                 Assert.That(check.ScreenPosition.y, Is.InRange(.3f, .7f));
                 Assert.That(check.PerfectWidth, Is.EqualTo(FishingRules.BasePerfectZoneWidth));
             }
+            var starts = Enumerable.Range(0, 200).Select(_ => FishingRules.RollSkillCheck(random, 0f).NeedleStart).ToArray();
+            Assert.That(starts.Max() - starts.Min(), Is.GreaterThan(300f), "The needle starts all round the wheel.");
             Assert.That(FishingRules.PerfectWidth(10f), Is.EqualTo(22f));
             Assert.That(FishingRules.PerfectWidth(1000f), Is.EqualTo(FishingRules.RegularZoneWidth * FishingRules.MaxPerfectShare), "The perfect arc never swallows the regular one.");
         }
@@ -257,7 +283,19 @@ namespace TowerOfBabel.Resources.Tests
                 Assert.That(hud.Card.sizeDelta.y, Is.LessThanOrEqualTo(150f));
                 hud.ShowCatch(new[] { new FishCatch(FishSpecies.HaloMoonfish, 3.2f), new FishCatch(FishSpecies.HaloMoonfish, .3f) }, FishingHit.Perfect, 17, 40, 6);
                 hud.ShowVerdict(FishingHit.Perfect);
-                hud.ShowHint("Waiting for a bite...   <color=#9FE8FF>[E]</color> reel in");
+                hud.ShowHint(PlayerFishing.WaitingHint);
+                CheckGlyphs(hud);
+                hud.ShowHint(PlayerFishing.RejectedHint, FishingHUD.HintTone.Warning);
+                hud.ShowCatch(null, FishingHit.Miss, 0, 40, 6);
+                Assert.That(assets.Font.HasCharacters(PlayerFishing.PromptName + PlayerFishing.PromptDetail + PlayerFishing.PromptAction), Is.True);
+                CheckGlyphs(hud);
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        private static void CheckGlyphs(FishingHUD hud)
+        {
+            {
                 foreach (var text in hud.GetComponentsInChildren<TMPro.TMP_Text>(true))
                 {
                     text.ForceMeshUpdate();
@@ -266,7 +304,231 @@ namespace TowerOfBabel.Resources.Tests
                         $"{text.name} '{shown}' misses {string.Join(",", missing ?? new System.Collections.Generic.List<char>())}");
                 }
             }
+        }
+
+        // ------------------------------------------------------------------ Frutiger Aero look
+
+        private const string AeroRoot = "Assets/_Project/UI/FrutigerAero";
+
+        [Test]
+        public void LineAndSplashes_DrawAfterTheLakeWater()
+        {
+            // The lake is transparent but writes depth; anything transparent queued before it was painted over.
+            var water = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Environment/AeroLakeWater.mat");
+            Assert.That(water, Is.Not.Null);
+            Assert.That(FishingAssets.OverWaterQueue, Is.GreaterThan(water.renderQueue));
+            Assert.That(FishingAssets.OverWaterQueue, Is.LessThan(4000), "Still a transparent (depth-tested) queue, not an overlay.");
+            FishingAssets assets = FishingAssets.Load();
+            Assert.That(assets.Line.renderQueue, Is.EqualTo(FishingAssets.OverWaterQueue));
+            Assert.That(assets.Fx.renderQueue, Is.EqualTo(FishingAssets.OverWaterQueue));
+            Assert.That(assets.Shadow.renderQueue, Is.LessThan(water.renderQueue), "The fish shadow stays under the water.");
+        }
+
+        [Test]
+        public void Assets_PointAtTheSharedAeroInterfaceKit()
+        {
+            FishingAssets assets = UnityEngine.Resources.Load<FishingAssets>(FishingAssets.ResourcePath);
+            Assert.That(assets.Glass, Is.SameAs(AssetDatabase.LoadAssetAtPath<Material>(AeroRoot + "/Materials/FrostedGlass.mat")), "The panels' glass.");
+            Assert.That(assets.PearlGlass, Is.SameAs(AssetDatabase.LoadAssetAtPath<Material>(AeroRoot + "/Materials/PearlGlass.mat")), "The icon wells' glass.");
+            Assert.That(assets.Caption, Is.SameAs(AssetDatabase.LoadAssetAtPath<Material>(AeroRoot + "/Materials/ExperienceCaption.mat")), "The XP captions' text material.");
+            Assert.That(assets.Icon, Is.SameAs(AssetDatabase.LoadAssetAtPath<Sprite>(AeroRoot + "/Art/FishSmall.png")));
+            var gather = (TextureImporter)AssetImporter.GetAtPath(AeroRoot + "/Art/GatherSmall.png");
+            var fish = (TextureImporter)AssetImporter.GetAtPath(AeroRoot + "/Art/FishSmall.png");
+            Assert.That(fish.textureType, Is.EqualTo(gather.textureType));
+            Assert.That(fish.maxTextureSize, Is.EqualTo(gather.maxTextureSize), "Imported like the rest of the small icon family.");
+            Assert.That(fish.textureCompression, Is.EqualTo(gather.textureCompression));
+            var xp = AssetDatabase.LoadAssetAtPath<GameObject>(AeroRoot + "/Prefabs/Screens/ActionExperience.prefab").GetComponentInChildren<TowerOfBabel.Interface.ActionExperienceUI>(true);
+            Assert.That(new SerializedObject(xp).FindProperty("fishIcon").objectReferenceValue, Is.SameAs(assets.Icon), "Fishing XP shows the fish, not the pickaxe.");
+        }
+
+        [Test]
+        public void Hud_IsBuiltFromTheSharedGlassFontsAndColours()
+        {
+            FishingAssets assets = UnityEngine.Resources.Load<FishingAssets>(FishingAssets.ResourcePath);
+            FishingHUD hud = FishingHUD.Create();
+            try
+            {
+                var glass = hud.GetComponentsInChildren<TowerOfBabel.Interface.AeroGlassGeometry>(true);
+                Assert.That(glass.Select(g => g.name), Is.SupersetOf(new[] { "Plate", "KeyOrb", "Glass", "IconWell" }));
+                foreach (var g in glass)
+                {
+                    Material material = g.GetComponent<UnityEngine.UI.Image>().material;
+                    Assert.That(material, Is.SameAs(assets.Glass).Or.SameAs(assets.PearlGlass), $"{g.name} uses the shared glass.");
+                }
+                var cardGlass = hud.Card.Find("Glass").GetComponent<TowerOfBabel.Interface.AeroGlassGeometry>();
+                Assert.That(cardGlass.CornerRadius, Is.EqualTo(FishingHUD.CardRadius), "Rounded like the interaction popup.");
+                Assert.That(hud.Wheel.Find("Body/Plate").GetComponent<TowerOfBabel.Interface.AeroGlassGeometry>().CornerRadius, Is.EqualTo(FishingHUD.WheelSize * .5f), "A round glass plate.");
+                Assert.That(hud.Wheel.Find("Body/Disc"), Is.Null, "The dark disc is gone.");
+                Assert.That(hud.CardIcon, Is.SameAs(assets.Icon));
+                foreach (var text in hud.GetComponentsInChildren<TMPro.TMP_Text>(true))
+                    Assert.That(text.font, Is.SameAs(assets.Font).Or.SameAs(assets.BoldFont), $"{text.name} uses a Frutiger face.");
+                Assert.That(hud.Wheel.Find("Verdict").GetComponent<TMPro.TMP_Text>().fontSharedMaterial, Is.SameAs(assets.Caption), "The verdict floats like the XP captions.");
+                Assert.That(hud.Card.Find("Title").GetComponent<TMPro.TMP_Text>().color, Is.EqualTo(FishingHUD.Ink));
+                Assert.That(hud.Card.Find("Points").GetComponent<TMPro.TMP_Text>().color, Is.EqualTo(FishingHUD.Azure));
+            }
             finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        [Test]
+        public void Hud_CanBeBuiltAPartAtATimeAndFinishesWhenShownEarly()
+        {
+            FishingHUD hud = FishingHUD.Create(deferBuild: true);
+            try
+            {
+                Assert.That(hud.Built, Is.False);
+                Assert.That(hud.Wheel, Is.Null);
+                Assert.That(hud.BuildStep(), Is.False, "The wheel comes first");
+                Assert.That(hud.Wheel, Is.Not.Null);
+                Assert.That(hud.Hint, Is.Null);
+                hud.ShowHint(PlayerFishing.WaitingHint);
+                Assert.That(hud.Built, Is.True, "Showing anything finishes the build");
+                Assert.That(hud.HintVisible, Is.True);
+                Assert.That(hud.Card, Is.Not.Null);
+                Assert.That(hud.BuildStep(), Is.True);
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        [Test]
+        public void Hint_IsAGlassPillThatHugsItsText()
+        {
+            FishingHUD hud = FishingHUD.Create();
+            try
+            {
+                hud.ShowHint(PlayerFishing.WaitingHint);
+                Assert.That(hud.HintVisible, Is.True);
+                Assert.That(hud.HintColor, Is.EqualTo(FishingHUD.Ink), "Dark ink on glass, not white text over the world.");
+                Assert.That(hud.Hint.anchorMin, Is.EqualTo(new Vector2(.5f, 1f)), "At the top of the screen, not in front of the player.");
+                Assert.That(hud.Hint.anchorMax, Is.EqualTo(new Vector2(.5f, 1f)));
+                Assert.That(hud.Hint.anchoredPosition.y, Is.EqualTo(FishingHUD.HintTop));
+                Assert.That(PlayerFishing.WaitingHint, Does.Contain("Press E to reel in"), "Worded like the interaction prompts.");
+                float shortWidth = hud.Hint.sizeDelta.x;
+                Assert.That(hud.Hint.sizeDelta.y, Is.EqualTo(FishingHUD.HintHeight));
+                Assert.That(hud.Hint.Find("Glass").GetComponent<TowerOfBabel.Interface.AeroGlassGeometry>().CornerRadius, Is.EqualTo(FishingHUD.HintHeight * .5f), "A pill.");
+                hud.ShowHint(PlayerFishing.RejectedHint, FishingHUD.HintTone.Warning);
+                Assert.That(hud.HintColor, Is.EqualTo(FishingHUD.CoralInk));
+                Assert.That(PlayerFishing.RejectedHint, Does.Not.Contain("<color"), "The tone sets the colour.");
+                hud.ShowHint("Hi");
+                Assert.That(hud.Hint.sizeDelta.x, Is.LessThan(shortWidth), "Shorter text, narrower pill.");
+                Assert.That(hud.Hint.sizeDelta.x, Is.GreaterThanOrEqualTo(200f));
+                hud.SampleEditor(1f);
+                Assert.That(hud.Hint.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f).Within(.001f));
+                Assert.That(Mathf.Abs(hud.Hint.anchoredPosition.y - FishingHUD.HintTop), Is.LessThanOrEqualTo(4.01f), "Stays at the top, floating gently.");
+                hud.ShowCatch(new[] { new FishCatch(FishSpecies.PearlPuffer, 1f) }, FishingHit.Regular, 4, 9, 3);
+                hud.ShowHint(PlayerFishing.WaitingHint);
+                Assert.That(hud.CardVisible, Is.False, "A new cast's hint replaces the last catch card at the top.");
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        [Test]
+        public void Card_RevealsFloatsAndLeavesLikeThePopups()
+        {
+            FishingHUD hud = FishingHUD.Create();
+            try
+            {
+                hud.ShowCatch(new[] { new FishCatch(FishSpecies.PearlPuffer, 1f) }, FishingHit.Regular, 4, 9, 3);
+                var group = hud.Card.GetComponent<CanvasGroup>();
+                Assert.That(group.alpha, Is.EqualTo(0f));
+                hud.SampleEditor(.1f);
+                Assert.That(group.alpha, Is.InRange(.2f, .99f), "Eases in over the panel reveal time.");
+                Assert.That(hud.Card.anchoredPosition.y, Is.LessThan(FishingHUD.CardTop), "Rises into place from below.");
+                hud.SampleEditor(1f);
+                Assert.That(group.alpha, Is.EqualTo(1f).Within(.001f));
+                Assert.That(hud.Card.localScale.x, Is.EqualTo(1f).Within(.001f), "No overshoot bounce once revealed.");
+                Assert.That(Mathf.Abs(hud.Card.anchoredPosition.y - FishingHUD.CardTop), Is.LessThanOrEqualTo(4.01f), "Only the popup's gentle float.");
+                Assert.That(hud.CardBadgeText, Is.EqualTo("RARE"));
+                hud.SampleEditor(FishingHUD.CardLife);
+                Assert.That(hud.CardVisible, Is.False);
+
+                hud.ShowCatch(null, FishingHit.Miss, 0, 9, 3);
+                Assert.That(hud.CardTitleText, Is.EqualTo("It got away..."));
+                Assert.That(hud.CardBadgeText, Is.EqualTo("THE LINE WENT SLACK"));
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        [Test]
+        public void Wheel_RunsThroughItsStatesOnTheEditorClock()
+        {
+            FishingHUD hud = FishingHUD.Create();
+            try
+            {
+                var check = new FishingSkillCheck { NeedleStart = 250f, ZoneStart = 150f, RegularWidth = 52f, PerfectWidth = 12f, SweepDuration = .8f, WarningDuration = .2f, ScreenPosition = new Vector2(.5f, .5f) };
+                float answered = -1f;
+                hud.BeginCheck(check, FishingRules.RarityColor(FishRarity.Rare), a => answered = a);
+                Assert.That(hud.State, Is.EqualTo(FishingHUD.WheelState.Warning));
+                Transform needle = hud.Wheel.Find("Body/Needle");
+                Assert.That(needle.gameObject.activeSelf, Is.True, "The needle shows its random start during the warning.");
+                Assert.That(Mathf.DeltaAngle(-needle.localEulerAngles.z, 250f), Is.EqualTo(0f).Within(.01f));
+                foreach (string arc in new[] { "Body/Regular", "Body/Perfect", "Body/Track" })
+                    Assert.That(((RectTransform)hud.Wheel.Find(arc)).sizeDelta, Is.EqualTo(Vector2.one * FishingHUD.WheelSize), $"{arc} lies on the one track.");
+                var stem = needle.Find("Stem").GetComponent<UnityEngine.UI.Image>();
+                Assert.That(stem.type, Is.EqualTo(UnityEngine.UI.Image.Type.Sliced), "A round-capped bar.");
+                Assert.That(stem.sprite.border.y, Is.GreaterThan(0f));
+                Assert.That(needle.Find("Knob"), Is.Not.Null);
+                hud.SampleEditor(.3f);
+                Assert.That(hud.State, Is.EqualTo(FishingHUD.WheelState.Sweeping));
+                Assert.That(hud.Wheel.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f).Within(.001f));
+                Assert.That(hud.Press(), Is.True);
+                Assert.That(answered, Is.InRange(0f, 360f));
+                hud.ShowVerdict(FishingHit.Perfect);
+                Assert.That(hud.VerdictText, Is.EqualTo("PERFECT!"));
+                Assert.That(hud.Wheel.Find("Verdict").GetComponent<TMPro.TMP_Text>().color, Is.EqualTo(FishingHUD.Meadow), "The XP level-up green, not gold.");
+                hud.SampleEditor(2.2f);
+                Assert.That(hud.State, Is.EqualTo(FishingHUD.WheelState.Hidden));
+                Assert.That(hud.Wheel.gameObject.activeSelf, Is.False);
+
+                answered = -1f;
+                hud.BeginCheck(check, Color.white, a => answered = a);
+                hud.SampleEditor(check.WarningDuration + check.SweepDuration * 1.9f);
+                Assert.That(hud.State, Is.EqualTo(FishingHUD.WheelState.Sweeping), "Still going round on the second turn.");
+                hud.SampleEditor(check.SweepDuration * .2f);
+                Assert.That(float.IsNaN(answered), Is.True, "After two turns it runs out.");
+                Assert.That(hud.VerdictText, Is.EqualTo("MISSED"));
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        [Test]
+        public void CatchLabel_HasASmallerNameAndSaysHowBigTheFishIs()
+        {
+            string text = FishingPresenter.LabelText(new[] { new FishCatch(FishSpecies.BubbleMinnow, 4f) }, FishingHit.Regular);
+            string[] lines = text.Split('\n');
+            Assert.That(lines, Has.Length.EqualTo(3));
+            Assert.That(lines[0], Does.Contain("COMMON"));
+            Assert.That(lines[1], Does.Contain("Bubble Minnow").And.Not.Contain("Huge"), "The name line is just the species.");
+            Assert.That(lines[1], Does.StartWith($"<size={FishingPresenter.LabelNameSize}%>"));
+            Assert.That(FishingPresenter.LabelNameSize, Is.LessThan(100), "Smaller than the label's base size.");
+            Assert.That(lines[2], Does.Contain("Huge").And.Contain(FishingPresenter.FormatLength(new FishCatch(FishSpecies.BubbleMinnow, 4f).Length)), "The length line says how tiny or huge it is.");
+            string pair = FishingPresenter.LabelText(new[] { new FishCatch(FishSpecies.AuroraKoi, 1.6f), new FishCatch(FishSpecies.AuroraKoi, 1f) }, FishingHit.Perfect);
+            Assert.That(pair, Does.Contain(new FishCatch(FishSpecies.AuroraKoi, 1.6f).SizeLabel).And.Contain("True Size").And.Contain("PERFECT").And.Contain("x2"));
+            FishingAssets assets = UnityEngine.Resources.Load<FishingAssets>(FishingAssets.ResourcePath);
+            Assert.That(assets.BoldFont.HasCharacters(System.Text.RegularExpressions.Regex.Replace(pair, "<[^>]+>", "").Replace("\n", "")), Is.True);
+        }
+
+        [Test]
+        public void CastPrompt_UsesTheSharedPopupWithTheFishIcon()
+        {
+            FishingAssets assets = UnityEngine.Resources.Load<FishingAssets>(FishingAssets.ResourcePath);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(AeroRoot + "/Prefabs/Screens/Interaction.prefab"));
+            try
+            {
+                var ui = instance.GetComponent<InteractionUI>();
+                Sprite pickaxe = ui.ActionArtwork;
+                Assert.That(pickaxe, Is.Not.Null);
+                PlayerFishing.ShowCastPrompt(ui);
+                Assert.That(ui.ActionArtwork, Is.SameAs(assets.Icon), "Fishing shows the fish, not the gather pickaxe.");
+                var texts = instance.GetComponentsInChildren<TMPro.TMP_Text>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
+                Assert.That(texts["ObjectName"].text, Is.EqualTo(PlayerFishing.PromptName));
+                Assert.That(texts["Detail"].color, Is.EqualTo(PlayerFishing.PromptDetailColor), "The dark detail ink other targets use, readable on glass.");
+                Assert.That(texts["Prompt"].text, Is.EqualTo("Press E to cast"), "Worded like 'Press E to gather'.");
+                ui.Show("Stone", "Ready", Color.blue, "Press E to gather", TowerOfBabel.Resources.Interaction.InteractionResourceData.Gather(TowerOfBabel.Resources.ResourceType.Stone, 1));
+                Assert.That(ui.ActionArtwork, Is.SameAs(pickaxe), "Other targets get their own icon back.");
+                ui.Show("Other", "Other", Color.blue, "Press E", default(TowerOfBabel.Resources.Interaction.InteractionResourceData));
+                Assert.That(ui.ActionArtwork, Is.SameAs(pickaxe));
+            }
+            finally { Object.DestroyImmediate(instance); }
         }
 
         [Test]
