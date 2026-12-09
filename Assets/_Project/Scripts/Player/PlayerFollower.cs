@@ -42,6 +42,18 @@ public class PlayerFollower : MonoBehaviour
     [Tooltip("How quickly the eyes follow the head bone while it tracks a pose such as sitting.")]
     [SerializeField, Min(0.1f)] private float headFollowSharpness = 8f;
 
+    [Header("First-person eyes")]
+    [Tooltip("Metres the eyes sit in front of the head bone, along the player's heading.")]
+    [SerializeField, Min(0f)] private float eyeForwardOffset = 0.1f;
+    [Tooltip("Furthest the smoothed first-person eyes may trail the animated head. The run and sprint lean the head " +
+             "up to ~0.3 m forward; a camera left behind sees the neck below it.")]
+    [SerializeField, Min(0.01f)] private float firstPersonMaxLag = 0.06f;
+    [Tooltip("How quickly the steady eyes (Movement camera off) follow the lean; low enough to smooth out the stride.")]
+    [SerializeField, Min(0.1f)] private float steadyEyeSharpness = 4f;
+    [Tooltip("Near clip plane used in first person when the player's setting is farther. Work and gathering clips " +
+             "bring the forearms within ~0.15 m of the eyes, so the default 0.3 m plane sliced them.")]
+    [SerializeField, Min(0.01f)] private float firstPersonNearClip = 0.05f;
+
     private Vector3 localHeadPosition;
     private Vector3 currentHeadPosition;
     private Transform headBone;
@@ -62,6 +74,29 @@ public class PlayerFollower : MonoBehaviour
     /// <summary>The camera's actual distance from <see cref="Pivot"/> this frame, after easing and obstacles.</summary>
     public float CameraDistance { get; private set; }
     public bool IsThirdPerson => targetDistance > 0f;
+    /// <summary>0 in first person, 1 once the eased camera has reached the nearest orbit distance.</summary>
+    public float ThirdPersonAmount { get; private set; }
+    /// <summary>The local avatar's animation driver, for camera motion that follows the gait.</summary>
+    public PlayerVisuals Visuals => visuals;
+    /// <summary>Overrides the Movement camera setting (tests and review tools); null reads the setting.</summary>
+    public bool? MovementCameraOverride { get; set; }
+    /// <summary>True when the player turned on first-person head bob and sway (Settings → Gameplay → Movement camera).</summary>
+    public bool MovementCamera => MovementCameraOverride ?? TowerOfBabel.Settings.GameSettings.Current.movementCamera;
+    /// <summary>Farthest near clip plane this camera allows: close in first person, unlimited in third.</summary>
+    public float NearClipLimit { get; private set; } = float.PositiveInfinity;
+
+    /// <summary>The nearest <see cref="NearClipLimit"/> of the active followers (the settings applier caps the near plane with it).</summary>
+    public static float ActiveNearClipLimit
+    {
+        get
+        {
+            float limit = float.PositiveInfinity;
+            foreach (PlayerFollower follower in Active)
+                if (follower != null && follower.player != null)
+                    limit = Mathf.Min(limit, follower.NearClipLimit);
+            return limit;
+        }
+    }
     public float MinThirdPersonDistance => minThirdPersonDistance;
     public float MaxThirdPersonDistance => Mathf.Max(minThirdPersonDistance, maxThirdPersonDistance);
     /// <summary>True while the eyes follow the animated head bone instead of the standing eye height.</summary>
@@ -137,18 +172,29 @@ public class PlayerFollower : MonoBehaviour
             ResolveHeadPosition();
 
         float deltaTime = Application.isPlaying ? Time.deltaTime : 0f;
-        Vector3 headTarget = followHeadBone && headBone != null
-            ? player.InverseTransformPoint(headBone.position) + Vector3.up * eyeHeightOffset
-            : localHeadPosition;
-        currentHeadPosition = deltaTime > 0f
-            ? Vector3.Lerp(currentHeadPosition, headTarget, 1f - Mathf.Exp(-headFollowSharpness * deltaTime))
-            : headTarget;
-        Pivot = player.TransformPoint(currentHeadPosition);
         currentDistance = Application.isPlaying
             ? PlayerCameraZoom.Approach(currentDistance, targetDistance, zoomSharpness, deltaTime)
             : targetDistance;
-
         float blend = PlayerCameraZoom.ThirdPersonBlend(currentDistance, minThirdPersonDistance);
+        ThirdPersonAmount = blend;
+
+        // First person looks from the animated eyes, so the run's forward lean carries the camera over the neck
+        // instead of leaving it behind at the standing height. Third person orbits the steadier standing eyes.
+        // Without the Movement camera setting the eyes stay steady: they keep the standing side position (the run's
+        // side-to-side head sway is left out) and follow the lean slowly enough to soak up the stride.
+        bool steady = !followHeadBone && !MovementCamera;
+        Vector3 headTarget = localHeadPosition;
+        if (headBone != null && (followHeadBone || blend < 1f))
+        {
+            Vector3 animatedEyes = player.InverseTransformPoint(headBone.position) + Vector3.up * eyeHeightOffset
+                                   + Vector3.forward * eyeForwardOffset;
+            if (steady) animatedEyes.x = localHeadPosition.x;
+            headTarget = followHeadBone ? animatedEyes : Vector3.Lerp(animatedEyes, localHeadPosition, blend);
+        }
+        currentHeadPosition = PlayerCameraZoom.FollowEyes(currentHeadPosition, headTarget,
+            steady ? steadyEyeSharpness : headFollowSharpness, blend < .5f ? firstPersonMaxLag : float.PositiveInfinity, deltaTime);
+        NearClipLimit = blend < 1f ? firstPersonNearClip : float.PositiveInfinity;
+        Pivot = player.TransformPoint(currentHeadPosition);
         Vector3 offset = PlayerCameraZoom.OrbitPosition(Pivot, transform.rotation, currentDistance, shoulderOffset, blend) - Pivot;
         float length = offset.magnitude;
         if (length < 0.0001f)

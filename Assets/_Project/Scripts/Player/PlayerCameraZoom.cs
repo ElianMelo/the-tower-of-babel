@@ -61,6 +61,19 @@ public static class PlayerCameraZoom
     }
 
     /// <summary>
+    /// Smooths the eye position toward <paramref name="target"/> (the animated head, whose run cycle would otherwise
+    /// shake the view) but never lets it trail by more than <paramref name="maxLag"/>. Without time it snaps.
+    /// </summary>
+    public static Vector3 FollowEyes(Vector3 current, Vector3 target, float sharpness, float maxLag, float deltaTime)
+    {
+        if (deltaTime <= 0f)
+            return target;
+        Vector3 next = Vector3.Lerp(current, target, 1f - Mathf.Exp(-sharpness * deltaTime));
+        Vector3 lag = next - target;
+        return lag.sqrMagnitude > maxLag * maxLag ? target + lag.normalized * maxLag : next;
+    }
+
+    /// <summary>
     /// Moves the start of a ray cast from the camera up to where it passes closest to <paramref name="eye"/>, so a
     /// third-person camera reaches exactly as far in front of the player as the first-person one, and never hits the
     /// player's own body between the camera and the eyes.

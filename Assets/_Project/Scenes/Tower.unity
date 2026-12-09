@@ -573253,6 +573253,8 @@ MonoBehaviour:
   collisionRecoverySpeed: 6
   headHiddenBelowDistance: 0.6
   headFollowSharpness: 8
+  eyeForwardOffset: 0.1
+  firstPersonMaxLag: 0.06
 --- !u!1001 &1273116479
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -575610,6 +575612,7 @@ GameObject:
   - component: {fileID: 2045154391}
   - component: {fileID: 2045154393}
   - component: {fileID: 2045154394}
+  - component: {fileID: 2045154395}
   m_Layer: 0
   m_Name: CinemachineCamera
   m_TagString: Untagged
@@ -575707,6 +575710,30 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineRotateWithFollowTarget
   Damping: 0
+--- !u!114 &2045154395
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2045154390}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72ca9dc4ac5677f45aaed9e7d36a2c8a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TowerOfBabel.Gameplay::TowerOfBabel.FirstPersonCameraSway
+  sway:
+    bobHeight: {x: 0.011, y: 0.02}
+    bobSide: {x: 0.009, y: 0.015}
+    bobRoll: {x: 0.4, y: 0.7}
+    bobPitch: {x: 0.25, y: 0.45}
+    strafeTilt: 1.2
+    sprintFovKick: 4
+    landingKick: 1.6
+    maxLandingDip: 0.07
+    landingNod: 1.5
+    landingFrequency: 11
+    response: 8
 --- !u!1 &2121653761
 GameObject:
   m_ObjectHideFlags: 0

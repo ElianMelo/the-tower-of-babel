@@ -126,6 +126,8 @@ namespace TowerOfBabel
         public int LastIdleVariant => lastIdleVariant;
         /// <summary>Planar velocity (x right, y forward, m/s) fed to the locomotion blend tree.</summary>
         public Vector2 BlendVelocity => blendVelocity;
+        /// <summary>On the ground for the animator: false from a jump's take-off, or after a short time airborne.</summary>
+        public bool IsGrounded => grounded;
         public float FastestBlendSpeed => fastestBlendSpeed;
         public Vector3 SeatedOffset => seatedOffset;
 

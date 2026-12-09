@@ -341,6 +341,8 @@ namespace TowerOfBabel.Settings
             ToggleRow("Invert Y axis", "Moving the mouse up looks down", () => data.invertY, value => { data.invertY = value; Changed(); });
             ToggleRow("Free camera while moving", "The mouse turns only the camera; hold right mouse to turn the player",
                 () => data.freeCameraWhileMoving, value => { data.freeCameraWhileMoving = value; Changed(); });
+            ToggleRow("Movement camera", "First-person head bob, sway, landing dip and sprint widening while moving",
+                () => data.movementCamera, value => { data.movementCamera = value; Changed(); });
         }
 
         private void BuildControls()
@@ -376,6 +378,7 @@ namespace TowerOfBabel.Settings
                     break;
                 case "Gameplay":
                     data.lookSensitivity = fresh.lookSensitivity; data.invertX = data.invertY = false; data.freeCameraWhileMoving = fresh.freeCameraWhileMoving;
+                    data.movementCamera = fresh.movementCamera;
                     GameSettings.Save();
                     break;
                 default:

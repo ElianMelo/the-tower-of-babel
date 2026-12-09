@@ -127,6 +127,11 @@ namespace TowerOfBabel.Resources.Tests
             Assert.That(loaded.masterVolume, Is.EqualTo(1)); Assert.That(loaded.cameraFov, Is.EqualTo(GameSettings.Ranges.CameraFov.y));
             Assert.That(loaded.shadowDistance, Is.EqualTo(0)); Assert.That(loaded.lookSensitivity, Is.EqualTo(GameSettings.Ranges.LookSensitivity.x));
             Assert.That(loaded.quality, Is.EqualTo(GraphicsQuality.Custom)); Assert.That(loaded.renderScale, Is.EqualTo(.5f));
+            Assert.That(loaded.movementCamera, Is.False, "Saves from before the setting keep the steady camera.");
+            Assert.That(new GameSettingsData().movementCamera, Is.False, "The steady camera is the default.");
+            store.Json = "{\"movementCamera\":true}";
+            GameSettings.Store = store;
+            Assert.That(GameSettings.Current.movementCamera, Is.True);
             store.Json = "not json";
             GameSettings.Store = store;
             UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
@@ -244,7 +249,7 @@ namespace TowerOfBabel.Resources.Tests
                 Assert.That(menu.Sliders.Keys, Is.EquivalentTo(new[] { "Master", "Music", "UI", "VFX" }));
                 menu.SelectTab("Gameplay");
                 Assert.That(menu.Sliders.Keys, Is.EquivalentTo(new[] { "Look sensitivity" }));
-                Assert.That(menu.Toggles.Keys, Is.EquivalentTo(new[] { "Invert X axis", "Invert Y axis", "Free camera while moving" }));
+                Assert.That(menu.Toggles.Keys, Is.EquivalentTo(new[] { "Invert X axis", "Invert Y axis", "Free camera while moving", "Movement camera" }));
                 menu.SelectTab("Controls");
                 Assert.That(menu.BindingButtons.Keys, Is.EquivalentTo(GameInput.Bindings.Select(b => b.Id)));
                 Assert.That(menu.BindingButtons["Settings"].interactable, Is.False);
@@ -294,9 +299,13 @@ namespace TowerOfBabel.Resources.Tests
                 Assert.That(data.invertY, Is.True);
                 menu.Sliders["Look sensitivity"].value = 0;
                 Assert.That(data.lookSensitivity, Is.EqualTo(GameSettings.Ranges.LookSensitivity.x).Within(.001f));
+                Assert.That(menu.Toggles["Movement camera"].isOn, Is.False);
+                menu.Toggles["Movement camera"].isOn = true;
+                Assert.That(data.movementCamera, Is.True, "Head bob is opt-in.");
 
                 menu.ActionButtons["Restore defaults"].onClick.Invoke();
                 Assert.That(data.invertY, Is.False); Assert.That(data.lookSensitivity, Is.EqualTo(1));
+                Assert.That(data.movementCamera, Is.False);
                 menu.SelectTab("Graphics");
                 menu.ActionButtons["Restore defaults"].onClick.Invoke();
                 Assert.That(data.quality, Is.EqualTo(GraphicsQuality.High)); Assert.That(data.occlusionCulling, Is.True);

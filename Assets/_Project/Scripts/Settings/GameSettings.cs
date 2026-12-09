@@ -51,6 +51,9 @@ namespace TowerOfBabel.Settings
         public bool invertX, invertY;
         // Introduced 2026-12-07: walking also leaves the camera free (right mouse then turns the player). Actions always do.
         public bool freeCameraWhileMoving;
+        // Introduced 2026-12-08: first-person head bob, sway, landing dip and sprint widening. Off by default: the eyes
+        // then stay steady (they only shift with the body's lean, to keep the neck out of view).
+        public bool movementCamera;
 
         // Controls: Input System binding overrides as JSON.
         public string bindingOverrides = "";

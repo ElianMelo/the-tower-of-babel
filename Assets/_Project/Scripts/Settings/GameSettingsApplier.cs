@@ -164,12 +164,15 @@ namespace TowerOfBabel.Settings
                 cameraFar = cameraInUse.farClipPlane; cameraNear = cameraInUse.nearClipPlane; cameraFov = cameraInUse.fieldOfView;
             }
             GameSettingsData data = GameSettings.Current;
-            float near = Mathf.Min(data.cameraNear, data.cameraFar - 1f);
+            // First person draws the player's own arms close to the eyes: the follower caps the near plane there.
+            float near = Mathf.Min(data.cameraNear, data.cameraFar - 1f, PlayerFollower.ActiveNearClipLimit);
             // The ocean sets the main camera's far plane again when it renders; it is told the player's choice.
             AeroOceanSurface.PlayerFarClip = data.cameraFar;
             if (!Mathf.Approximately(cameraInUse.farClipPlane, data.cameraFar)) cameraInUse.farClipPlane = data.cameraFar;
             if (!Mathf.Approximately(cameraInUse.nearClipPlane, near)) cameraInUse.nearClipPlane = near;
-            if (!Mathf.Approximately(cameraInUse.fieldOfView, data.cameraFov)) cameraInUse.fieldOfView = data.cameraFov;
+            // The first-person sprint widens the view a little on top of the player's choice.
+            float fieldOfView = Mathf.Clamp(data.cameraFov + FirstPersonCameraSway.FieldOfViewOffset, 1f, 179f);
+            if (!Mathf.Approximately(cameraInUse.fieldOfView, fieldOfView)) cameraInUse.fieldOfView = fieldOfView;
         }
 
         /// <summary>

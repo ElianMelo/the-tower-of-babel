@@ -15,7 +15,7 @@ console object is no longer in the Tower scene. Like every other key, the cursor
 | **Video** | Resolution, Display mode (Fullscreen, Borderless, Windowed). Press **Apply** to change the display. The Editor's Game view keeps its own size; these act in a built game. |
 | **Graphics** | Quality (Low, Medium, High), then every value the presets set, each adjustable on its own (the quality then reads **Custom**). |
 | **Audio** | Master, Music, UI, VFX. |
-| **Gameplay** | Look sensitivity, Invert X axis, Invert Y axis. |
+| **Gameplay** | Look sensitivity, Invert X axis, Invert Y axis, Free camera while moving, Movement camera (off by default: first-person head bob, sway, landing dip and sprint widening — see [first-person camera](Animation/FIRST_PERSON_CAMERA.md)). |
 | **Controls** | Every key, remappable. Click a key, then press the new one; Escape cancels. |
 
 **Restore defaults** (bottom right) resets the open tab.
