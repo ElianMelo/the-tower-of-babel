@@ -93,49 +93,104 @@ namespace TowerOfBabel.Resources.Interaction
         }
 
         /// <summary>
-        /// The nearest object along the crosshair ray within reach of the player, skipping the player's own body. A
-        /// third-person camera's ray starts where it passes the player's eyes, so the reach matches first person.
-        /// Hits at the same distance (a flush floor tile lying on coplanar ground) go to the one that can be interacted
-        /// with, instead of to whichever PhysX happens to list first.
+        /// The object under the crosshair within reach of the player, skipping the player's own body. A third-person
+        /// camera's ray starts where it passes the player's eyes, so the reach matches first person.
+        /// <para>
+        /// Surfaces hit at (almost) the same distance are one surface to the player: the first stair step lies flush on
+        /// the floor tile beneath it, and a built tile lies flush on the ground. PhysX lists such hits in arbitrary
+        /// order, so they are ranked instead: something that shows a prompt now beats an interactable that does not,
+        /// which beats plain scenery; then the collider whose centre is nearest the hit point (the step lying on the
+        /// tile, not the tile around it); then a stable id, so the target never flickers between frames.
+        /// </para>
+        /// <para>
+        /// When the centre ray finds nothing to prompt, a thin sphere along it picks up a promptable collider the ray
+        /// only just grazed past (the rounded end of a pillar's capsule, the inset edge of a step), as long as it is
+        /// not behind what the ray hit.
+        /// </para>
         /// </summary>
         public bool TryFindTarget(Ray cameraRay, out GameObject target)
         {
-            target = null;
             PlayerFollower follower = PlayerFollower.For(transform);
             Ray ray = follower != null && follower.CameraDistance > 0f
                 ? PlayerCameraZoom.StartNear(cameraRay, follower.Pivot)
                 : cameraRay;
             int count = Physics.RaycastNonAlloc(ray, targetHits, interactionDistance, interactionMask, triggerInteraction);
-            float nearest = float.MaxValue;
-            bool? targetInteractable = null;
-            for (int i = 0; i < count; i++)
-            {
-                Collider hitCollider = targetHits[i].collider;
-                float distance = targetHits[i].distance;
-                if (hitCollider == null || distance >= nearest + CoplanarHitTolerance || hitCollider.transform.IsChildOf(transform))
-                    continue;
-                if (distance > nearest - CoplanarHitTolerance)
-                {
-                    // A tie: only an interactable may replace a target that is not one.
-                    targetInteractable ??= IsInteractable(target);
-                    if (targetInteractable.Value || !IsInteractable(hitCollider.gameObject)) continue;
-                    targetInteractable = true;
-                    nearest = Mathf.Min(nearest, distance);
-                }
-                else
-                {
-                    targetInteractable = null;
-                    nearest = distance;
-                }
-                target = hitCollider.gameObject;
-            }
+            target = PickTarget(targetHits, count, out float nearest, out TargetRank rank);
+            if (rank == TargetRank.Presentable)
+                return true;
 
+            // The sphere's own nearest surface decides, so it never reaches through or under what it touched first.
+            float assistReach = target != null ? Mathf.Min(interactionDistance, nearest + CoplanarHitTolerance) : interactionDistance;
+            count = Physics.SphereCastNonAlloc(ray, AimAssistRadius, targetHits, assistReach, interactionMask, triggerInteraction);
+            GameObject assisted = PickTarget(targetHits, count, out _, out TargetRank assistedRank);
+            if (assisted != null && assistedRank == TargetRank.Presentable)
+                target = assisted;
             return target != null;
         }
 
-        private const float CoplanarHitTolerance = .001f;
-        private static bool IsInteractable(GameObject candidate) =>
-            candidate != null && candidate.GetComponentInParent<IInteractable>(true) is MonoBehaviour;
+        /// <summary>Hits this much farther than the nearest one still count as the same surface.</summary>
+        public const float CoplanarHitTolerance = .005f;
+        /// <summary>Radius of the fallback sphere that catches a promptable collider the centre ray just missed.</summary>
+        public const float AimAssistRadius = .08f;
+
+        private enum TargetRank { None = -1, Scenery = 0, Interactable = 1, Presentable = 2 }
+
+        /// <summary>The best of the nearest hits (see <see cref="TryFindTarget"/>).</summary>
+        private GameObject PickTarget(RaycastHit[] hits, int count, out float nearest, out TargetRank bestRank)
+        {
+            nearest = float.MaxValue;
+            for (int i = 0; i < count; i++)
+                if (IsCandidate(hits[i]))
+                    nearest = Mathf.Min(nearest, hits[i].distance);
+
+            GameObject best = null;
+            bestRank = TargetRank.None;
+            float bestCentre = float.MaxValue;
+            int bestId = int.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = hits[i];
+                if (!IsCandidate(hit) || hit.distance > nearest + CoplanarHitTolerance) continue;
+                Collider hitCollider = hit.collider;
+                TargetRank hitRank = RankOf(hitCollider.gameObject);
+                float centre = (hitCollider.bounds.center - hit.point).sqrMagnitude;
+                int id = hitCollider.GetInstanceID();
+                bool better = hitRank != bestRank ? hitRank > bestRank
+                    : !Mathf.Approximately(centre, bestCentre) ? centre < bestCentre
+                    : id < bestId;
+                if (!better) continue;
+                best = hitCollider.gameObject;
+                bestRank = hitRank;
+                bestCentre = centre;
+                bestId = id;
+            }
+            return best;
+        }
+
+        // A sphere cast reports colliders it starts inside at distance 0 with no hit point; those are not aimed at.
+        private bool IsCandidate(RaycastHit hit) =>
+            hit.collider != null && hit.distance > 0f && !hit.collider.transform.IsChildOf(transform);
+
+        private static TargetRank RankOf(GameObject candidate)
+        {
+            if (!TryResolveInteractable(candidate, out IInteractable interactable, out MonoBehaviour behaviour))
+                return TargetRank.Scenery;
+            return behaviour.isActiveAndEnabled &&
+                   (interactable is not IInteractionPresentation presentation || presentation.ShouldShowInteraction)
+                ? TargetRank.Presentable
+                : TargetRank.Interactable;
+        }
+
+        /// <summary>The interactable a collider belongs to; a statue is a Building that is chiselled, not built.</summary>
+        private static bool TryResolveInteractable(GameObject candidate, out IInteractable interactable, out MonoBehaviour behaviour)
+        {
+            interactable = candidate != null ? candidate.GetComponentInParent<IInteractable>(true) : null;
+            if (interactable is Building building && building.InteractionOverride != null)
+                interactable = building.InteractionOverride;
+            behaviour = interactable as MonoBehaviour;
+            if (behaviour == null) interactable = null;
+            return interactable != null;
+        }
 
         public bool ScanNearbyConstruction()
         {
@@ -185,12 +240,7 @@ namespace TowerOfBabel.Resources.Interaction
                 return;
             }
 
-            IInteractable interactable = target.GetComponentInParent<IInteractable>(true);
-            // A statue is a Building for the far tower and its phase, but it is chiselled, not built.
-            if (interactable is Building building && building.InteractionOverride != null)
-                interactable = building.InteractionOverride;
-            MonoBehaviour interactableBehaviour = interactable as MonoBehaviour;
-            if (interactableBehaviour == null) interactable = null;
+            TryResolveInteractable(target, out IInteractable interactable, out MonoBehaviour interactableBehaviour);
 
             ReleaseCurrentPresentation();
 
