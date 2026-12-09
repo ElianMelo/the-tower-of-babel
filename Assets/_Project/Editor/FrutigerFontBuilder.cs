@@ -30,6 +30,8 @@ public static class FrutigerFontBuilder
         ConfigureWeights(bold, bold, bold);
         ConfigureWeights(regularFallback, regularFallback, boldFallback);
         ConfigureWeights(boldFallback, boldFallback, boldFallback);
+        AliasMiddleDot(regular);
+        AliasMiddleDot(bold);
         regular.fallbackFontAssetTable = new() { regularFallback };
         bold.fallbackFontAssetTable = new() { boldFallback };
         EditorUtility.SetDirty(regular);
@@ -92,6 +94,20 @@ public static class FrutigerFontBuilder
         serialized.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(font);
         return font;
+    }
+
+    /// <summary>
+    /// The supplied faces have no middle dot (U+00B7), which the UI uses as a separator ("Gather · Level 0"), so it
+    /// would draw as a missing-glyph box. Draw it with the bullet glyph already baked into the static atlas.
+    /// </summary>
+    public static void AliasMiddleDot(TMP_FontAsset font)
+    {
+        if (font.HasCharacter('·', false, false)) return;
+        if (!font.characterLookupTable.TryGetValue(0x2022u, out var bullet))
+            throw new InvalidOperationException(font.name + " has no bullet glyph to stand in for the middle dot.");
+        font.characterTable.Add(new TMP_Character(0x00B7, font, bullet.glyph));
+        font.ReadFontAssetDefinition();
+        EditorUtility.SetDirty(font);
     }
 
     private static void ConfigureWeights(TMP_FontAsset font, TMP_FontAsset regular, TMP_FontAsset bold)

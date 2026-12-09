@@ -159,14 +159,16 @@ namespace TowerOfBabel.Resources.Tests
                 Assert.That(interactionCollider.GetComponentInParent<Building>(), Is.SameAs(instance.GetComponent<Building>()));
 
                 Physics.SyncTransforms();
-                Vector3 origin = interactionCollider.bounds.center + Vector3.up * 10f;
-                Assert.That(Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 20f, ~0,
-                    QueryTriggerInteraction.Ignore), Is.True);
-                Assert.That(hit.collider, Is.SameAs(interactionCollider),
-                    "The interaction collider must sit above coplanar ground so the player raycast can focus the building.");
-
+                // Floor and step tiles are flush with the ground (their top is exactly y = 0), so PhysX reports a tie
+                // in arbitrary order; the player's raycaster must still focus the building.
+                Bounds bounds = interactionCollider.bounds;
+                var ray = new Ray(new Vector3(bounds.center.x, bounds.max.y + 2f, bounds.center.z), Vector3.down);
                 PlayerInteractionRaycaster raycaster = player.AddComponent<PlayerInteractionRaycaster>();
-                Invoke(raycaster, "SetTarget", hit.collider.gameObject);
+                Assert.That(raycaster.TryFindTarget(ray, out GameObject found), Is.True);
+                Assert.That(found, Is.SameAs(interactionCollider.gameObject),
+                    "The player raycast must focus the building, not coplanar ground beneath it.");
+
+                Invoke(raycaster, "SetTarget", found);
                 Assert.That(raycaster.CurrentTarget, Is.SameAs(interactionCollider.gameObject));
                 foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
                     Assert.That(renderer.renderingLayerMask & 2u, Is.EqualTo(2u));
@@ -299,13 +301,28 @@ namespace TowerOfBabel.Resources.Tests
             SetField(resource, "definition", definition);
             SetField(resource, "visuals", visuals);
             Invoke(resource, "Awake");
-            Vector3 original = visuals.transform.localPosition;
+            GameObject mesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            mesh.transform.SetParent(visuals.transform, false);
+            mesh.transform.localPosition = new Vector3(.3f, .1f, -.2f);
+            var source = mesh.GetComponent<MeshRenderer>();
+            Vector3 original = mesh.transform.position;
 
+            // The shake plays on a render-only copy; the source transform and its collider never move.
             resource.BeginInteraction(root);
-            visuals.transform.localPosition = Vector3.one;
-            resource.CancelInteraction();
+            var motion = root.GetComponent<AeroInteractionMotion>();
+            motion.SampleEditorPose(.6f, .3f);
+            Assert.That(source.forceRenderingOff, Is.True, "The moving copy is drawn instead of the source mesh.");
+            Assert.That(mesh.transform.position, Is.EqualTo(original));
 
-            Assert.That(visuals.transform.localPosition, Is.EqualTo(original));
+            resource.CancelInteraction();
+            typeof(AeroInteractionMotion).GetMethod("Advance", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(motion, new object[] { 1f });
+
+            Assert.That(source.forceRenderingOff, Is.False, "Cancelling hands rendering back to the source mesh.");
+            Assert.That(mesh.transform.position, Is.EqualTo(original));
+            // Edit Mode does not send OnDestroy, so release the scene-level copies here.
+            typeof(AeroInteractionMotion).GetMethod("ReleaseProxies", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(motion, null);
             Object.DestroyImmediate(root);
             Object.DestroyImmediate(definition);
         }

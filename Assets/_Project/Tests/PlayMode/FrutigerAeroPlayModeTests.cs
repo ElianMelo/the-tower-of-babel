@@ -211,7 +211,9 @@ namespace TowerOfBabel.Resources.Tests
             manager.ToggleEmotes(); yield return null;
             var texts=root.GetComponentsInChildren<TMPro.TMP_Text>(true);
             Assert.That(texts.Length,Is.GreaterThan(80));
-            foreach(var text in texts) Assert.That(text.font,Is.EqualTo(font),text.name);
+            // The XP caption is authored on the bold face directly, for its outline material; everything else uses the regular face.
+            foreach(var text in texts)
+                Assert.That(text.font,text.name.StartsWith("ExperienceFloatingText") ? Is.EqualTo(font.fontWeightTable[7].regularTypeface) : Is.EqualTo(font),text.name);
             var bold=root.transform.Find("HUD/MenuLauncher/MenusButton/Label").GetComponent<TMPro.TMP_Text>();
             bold.ForceMeshUpdate();
             Assert.That(bold.textInfo.characterCount,Is.GreaterThan(0));
@@ -260,26 +262,35 @@ namespace TowerOfBabel.Resources.Tests
         }
 
         [UnityTest]
-        public IEnumerator ClickFeedbackShakesAndSettlesEvenWhileGameTimeIsPaused()
+        public IEnumerator ClickFeedbackRipplesAndSettlesEvenWhileGameTimeIsPaused()
         {
             var option=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Interface/OptionButton.prefab"),root.transform);
             var juice=option.GetComponent<AeroButtonJuice>();
-            var rest=option.transform.localRotation; var scale=option.transform.localScale;
             float timeScale=Time.timeScale;
             try
             {
                 Time.timeScale=0;
+                yield return WaitUntilRevealed(option.GetComponent<UnityEngine.UI.Button>());
+                var rest=option.transform.localRotation; var scale=option.transform.localScale;
+                // The press plays as a liquid ripple in the glass; the hit rectangle itself stays still.
+                var glass=option.GetComponent<AeroGlassGeometry>();
+                var feedbackField=typeof(AeroGlassGeometry).GetField("feedback",BindingFlags.NonPublic|BindingFlags.Instance);
+                float Feedback()=>(float)feedbackField.GetValue(glass);
                 option.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); Assert.That(juice.IsPulsing,Is.True);
-                float peakAngle=0,peakScale=0,start=Time.realtimeSinceStartup;
+                Assert.That(Feedback(),Is.EqualTo(1).Within(.001f));
+                float peakAngle=0,peakScale=0,lastFeedback=1,start=Time.realtimeSinceStartup; bool drained=true;
                 while(juice.IsPulsing && Time.realtimeSinceStartup-start<1)
                 {
                     yield return null;
                     peakAngle=Mathf.Max(peakAngle,Quaternion.Angle(option.transform.localRotation,rest));
                     peakScale=Mathf.Max(peakScale,Mathf.Abs(option.transform.localScale.x/scale.x-1));
+                    drained&=Feedback()<=lastFeedback+.0001f; lastFeedback=Feedback();
                 }
-                Assert.That(peakAngle,Is.GreaterThan(.01f).And.LessThan(1));
-                Assert.That(peakScale,Is.LessThan(.02f));
-                Assert.That(juice.IsPulsing,Is.False); Assert.That(option.transform.localScale,Is.EqualTo(scale));
+                Assert.That(drained,Is.True,"The ripple drains steadily on unscaled time.");
+                Assert.That(peakAngle,Is.Zero); Assert.That(peakScale,Is.Zero);
+                Assert.That(juice.IsPulsing,Is.False,"The pulse settles while game time is paused.");
+                Assert.That(Feedback(),Is.Zero);
+                Assert.That(option.transform.localScale,Is.EqualTo(scale));
                 Assert.That(option.transform.localRotation,Is.EqualTo(rest));
             }
             finally { Time.timeScale=timeScale; Object.Destroy(option); }
@@ -297,6 +308,7 @@ namespace TowerOfBabel.Resources.Tests
             try
             {
                 Time.timeScale=0;
+                yield return WaitUntilRevealed(button);
                 hover.OnPointerEnter(data); yield return new WaitForSecondsRealtime(.17f);
                 Assert.That(hover.Strength,Is.GreaterThan(.95f));
                 button.interactable=false; yield return new WaitForSecondsRealtime(.22f);
@@ -420,6 +432,17 @@ namespace TowerOfBabel.Resources.Tests
 
         private static void Set(object target,string field,object value)
         { target.GetType().GetField(field,BindingFlags.NonPublic|BindingFlags.Instance).SetValue(target,value); }
+
+        /// <summary>
+        /// A freshly enabled OptionButton reveals through AeroPanelMotion (unscaled time), which keeps its CanvasGroup
+        /// non-interactable for the first part of the fade; wait for the whole reveal before measuring.
+        /// </summary>
+        private static IEnumerator WaitUntilRevealed(UnityEngine.UI.Selectable control)
+        {
+            var group=control.GetComponent<CanvasGroup>(); float start=Time.realtimeSinceStartup;
+            while((!control.IsInteractable() || group!=null && group.alpha<1) && Time.realtimeSinceStartup-start<1) yield return null;
+            Assert.That(control.IsInteractable(),Is.True,"The control must finish its reveal and accept input.");
+        }
     }
 }
 #endif

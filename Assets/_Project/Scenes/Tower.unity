@@ -1299,7 +1299,7 @@ Light:
   serializedVersion: 12
   m_Type: 1
   m_Color: {r: 1, g: 0.97, b: 0.88, a: 1}
-  m_Intensity: 2.3668194
+  m_Intensity: 2.320204
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1411,7 +1411,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.LensFlareComponentSRP
   m_LensFlareData: {fileID: 11400000, guid: 15d76ef70c24ef242aedec97efdbb43c, type: 2}
   version: 0
-  intensity: 0.8382485
+  intensity: 0.8217389
   maxAttenuationDistance: 100
   maxAttenuationScale: 100
   distanceAttenuationCurve:
@@ -572904,7 +572904,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7422706814231141972, guid: 502fdf7c11e25c64c88b14261c22bb7d, type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -573189,6 +573189,8 @@ MonoBehaviour:
   headFollowSharpness: 8
   eyeForwardOffset: 0.1
   firstPersonMaxLag: 0.06
+  steadyEyeSharpness: 4
+  firstPersonNearClip: 0.05
 --- !u!1001 &1273116479
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -573575,7 +573577,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7422706814231141972, guid: 502fdf7c11e25c64c88b14261c22bb7d, type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7422706814231141972, guid: 502fdf7c11e25c64c88b14261c22bb7d, type: 3}
       propertyPath: m_Shadows.m_Type
